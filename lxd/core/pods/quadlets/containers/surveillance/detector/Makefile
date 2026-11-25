@@ -1,4 +1,4 @@
-LXC := core:cloud
+LXC := core:pods
 LXC_BIN ?= lxc
 IMAGE := registry.linole.org/surveillance/detector:latest
 QUADLET_NAME := detector

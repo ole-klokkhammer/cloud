@@ -25,7 +25,7 @@
 http:
   routers:
     opencode:
-      rule: "Host(`opencode.cloud.core.homelan`) || Host(`opencode.linole.org`)"
+      rule: "Host(`opencode.pods.core.homelan`) || Host(`opencode.linole.org`)"
       entrypoints: [ web ]        # TLS-terminated public traffic arrives here from HAProxy
       service: opencode
   services:

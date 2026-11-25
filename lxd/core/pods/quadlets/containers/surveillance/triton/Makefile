@@ -1,4 +1,4 @@
-LXC := core:cloud
+LXC := core:pods
 LXC_BIN ?= lxc
 QUADLET_NAME := triton
 QUADLET_DIR := etc/containers/systemd

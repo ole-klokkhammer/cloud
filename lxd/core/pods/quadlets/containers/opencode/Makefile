@@ -1,4 +1,4 @@
-LXC := core:cloud
+LXC := core:pods
 LXC_BIN ?= lxc
 NAME := opencode
 IMAGE := registry.linole.org/system/opencode:latest

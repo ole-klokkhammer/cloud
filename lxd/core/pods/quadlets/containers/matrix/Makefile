@@ -1,4 +1,4 @@
-LXC := core:cloud
+LXC := core:pods
 QUADLET_NAME := matrix.container
 QUADLET_DIR := etc/containers/systemd
 

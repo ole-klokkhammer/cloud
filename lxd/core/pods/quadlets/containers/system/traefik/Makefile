@@ -1,4 +1,4 @@
-LXC := core:cloud
+LXC := core:pods
 QUADLET_NAME := traefik.container
 QUADLET_DIR := etc/containers/systemd
 TRAEFIK_DYNAMIC_DIR := ssd/appdata/traefik/dynamic

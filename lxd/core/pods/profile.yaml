@@ -1,5 +1,5 @@
-name: cloud
-description: Cloud profile
+name: pods
+description: Pod profile
 config:
   limits.memory: 64GB
   limits.memory.swap: "false"

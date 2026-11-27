@@ -23,7 +23,7 @@ devices:
   torrent_env:
     path: /ssd/appdata/env/torrent.env
     shift: "true"
-    source: /ssd/appdata/env/torrent.env
+    source: /ssd/appdata/env/zot.env
     type: disk
   zot_env:
     path: /ssd/appdata/env/zot.env

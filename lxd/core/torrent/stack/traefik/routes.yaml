@@ -1,0 +1,72 @@
+# Traefik dynamic configuration (file provider).
+# Loaded from ./traefik/ by --providers.file.directory=./traefik
+# Traefik runs with network_mode: host, so all backends are reachable on 127.0.0.1
+# (the app containers share gluetun's netns, publishing their ports there).
+
+http:
+  routers:
+    qbittorrent:
+      rule: Host(`qbittorrent.torrent.homelan`)
+      entryPoints:
+        - web
+      service: qbittorrent
+    radarr:
+      rule: Host(`radarr.torrent.homelan`)
+      entryPoints:
+        - web
+      service: radarr
+    sonarr:
+      rule: Host(`sonarr.torrent.homelan`)
+      entryPoints:
+        - web
+      service: sonarr
+    lidarr:
+      rule: Host(`lidarr.torrent.homelan`)
+      entryPoints:
+        - web
+      service: lidarr
+    jackett:
+      rule: Host(`jackett.torrent.homelan`)
+      entryPoints:
+        - web
+      service: jackett
+    jellyseerr:
+      rule: Host(`jellyseerr.torrent.homelan`)
+      entryPoints:
+        - web
+      service: jellyseerr
+    dashboard:
+      rule: Host(`dashboard.torrent.homelan`)
+      entryPoints:
+        - web
+      service: dashboard
+
+  services:
+    qbittorrent:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+    radarr:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:7878
+    sonarr:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8989
+    lidarr:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8686
+    jackett:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:9117
+    jellyseerr:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:5055
+    dashboard:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8081

@@ -2,20 +2,21 @@ HOST := core
 CONTAINER := torrent
 REMOTE := $(HOST):$(CONTAINER)
 SERVICE := torrent-stack.service
-COMPOSE_FILE := docker-compose.yaml
+
+TRAEFIK_DIR  := traefik
+COMPOSE := podman compose
+COMPOSE_FILE := compose.yaml
 STACK_DIR := /ssd/appdata/torrent/stack
-COMPOSE := docker-compose
 
 # --- Deployment ---
 
-install_docker:
-	lxc exec $(REMOTE) -- sh -c 'apt update && apt install -y docker.io docker-compose'
-
 deploy:
 	lxc file push $(COMPOSE_FILE) $(REMOTE)$(STACK_DIR)/$(COMPOSE_FILE)
+	lxc file push --recursive $(TRAEFIK_DIR) $(REMOTE)$(STACK_DIR)/
 	lxc file push $(SERVICE) $(REMOTE)/etc/systemd/system/$(SERVICE)
 	lxc exec $(REMOTE) -- systemctl daemon-reload
 	lxc exec $(REMOTE) -- systemctl enable --now $(SERVICE)
+	lxc exec $(REMOTE) -- systemctl restart $(SERVICE)
 	lxc exec $(REMOTE) -- systemctl status $(SERVICE) --no-pager
 
 pull:

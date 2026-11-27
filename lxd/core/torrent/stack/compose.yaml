@@ -32,12 +32,7 @@ services:
       - WEBUI_PORT=8080
     volumes:
       - /hdd/media/downloads:/downloads
-      - /torrent/config/qbittorrent:/config 
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.torrent.homelan`)"
-      - "traefik.http.routers.qbittorrent.entrypoints=web"
-      - "traefik.http.services.qbittorrent.loadbalancer.server.url=http://127.0.0.1:8080"
+      - /ssd/appdata/torrent/config/qbittorrent:/config 
 
   radarr:
     image: ghcr.io/linuxserver/radarr
@@ -47,14 +42,9 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /torrent/config/radarr:/config
+      - /ssd/appdata/torrent/config/radarr:/config
       - /hdd/media/movies:/movies
       - /hdd/media/downloads:/downloads 
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.radarr.rule=Host(`radarr.torrent.homelan`)"
-      - "traefik.http.routers.radarr.entrypoints=web"
-      - "traefik.http.services.radarr.loadbalancer.server.url=http://127.0.0.1:7878"
 
   sonarr:
     image: ghcr.io/linuxserver/sonarr
@@ -64,14 +54,9 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /torrent/config/sonarr:/config
+      - /ssd/appdata/torrent/config/sonarr:/config
       - /hdd/media/tv:/tv
       - /hdd/media/downloads:/downloads 
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.sonarr.rule=Host(`sonarr.torrent.homelan`)"
-      - "traefik.http.routers.sonarr.entrypoints=web"
-      - "traefik.http.services.sonarr.loadbalancer.server.url=http://127.0.0.1:8989"
 
   lidarr:
     image: ghcr.io/linuxserver/lidarr
@@ -81,14 +66,9 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /torrent/config/lidarr:/config
+      - /ssd/appdata/torrent/config/lidarr:/config
       - /hdd/music/data:/music
       - /hdd/media/downloads:/downloads
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.lidarr.rule=Host(`lidarr.torrent.homelan`)"
-      - "traefik.http.routers.lidarr.entrypoints=web"
-      - "traefik.http.services.lidarr.loadbalancer.server.url=http://127.0.0.1:8686"
 
   jackett:
     image: ghcr.io/linuxserver/jackett
@@ -98,13 +78,8 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /torrent/config/jackett:/config
+      - /ssd/appdata/torrent/config/jackett:/config
       - /hdd/media/downloads:/downloads 
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.jackett.rule=Host(`jackett.torrent.homelan`)"
-      - "traefik.http.routers.jackett.entrypoints=web"
-      - "traefik.http.services.jackett.loadbalancer.server.url=http://127.0.0.1:9117"
 
   jellyseerr:
     image: fallenbagel/jellyseerr:latest
@@ -114,12 +89,7 @@ services:
       - TZ=Europe/Osloproviders
       - PORT=5055
     volumes:
-      - /torrent/config/jellyseerr:/app/config
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.jellyseerr.rule=Host(`jellyseerr.torrent.homelan`)"
-      - "traefik.http.routers.jellyseerr.entrypoints=web"
-      - "traefik.http.services.jellyseerr.loadbalancer.server.url=http://127.0.0.1:5055"
+      - /ssd/appdata/torrent/config/jellyseerr:/app/config
 
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr
@@ -142,14 +112,8 @@ services:
       - --entrypoints.traefik.address=:8081
       - --api.insecure=true
       - --api.dashboard=true
-      - --providers.docker=true
-      - --providers.docker.exposedByDefault=false
-      - --providers.docker.allowEmptyServices=true
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
       - --log.level=INFO
     volumes: 
-      - /run/docker/docker.sock:/var/run/docker.sock:ro
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.dashboard.rule=Host(`dashboard.torrent.homelan`)"
-      - "traefik.http.routers.dashboard.entrypoints=web"
-      - "traefik.http.services.dashboard.loadbalancer.server.url=http://127.0.0.1:8081"
+      - ./traefik:/etc/traefik/dynamic:ro

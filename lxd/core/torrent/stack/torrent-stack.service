@@ -1,15 +1,14 @@
 [Unit]
 Description=Torrent Stack Docker Compose Service
-After=network-online.target docker.service
-Requires=docker.service
+After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/ssd/appdata/torrent/stack
-ExecStart=docker-compose up -d
-ExecStop=docker-compose down
+ExecStart=podman compose up -d
+ExecStop=podman compose down
 TimeoutStartSec=0
 
 [Install]

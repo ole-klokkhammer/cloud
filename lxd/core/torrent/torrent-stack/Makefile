@@ -3,8 +3,7 @@ CONTAINER := torrent
 REMOTE := $(HOST):$(CONTAINER)
 SERVICE := torrent-stack.service
 
-TRAEFIK_DIR  := traefik
-COMPOSE := podman compose
+COMPOSE_CMD := podman compose
 COMPOSE_FILE := compose.yaml
 STACK_DIR := /ssd/appdata/torrent/stack
 
@@ -12,7 +11,6 @@ STACK_DIR := /ssd/appdata/torrent/stack
 
 deploy:
 	lxc file push $(COMPOSE_FILE) $(REMOTE)$(STACK_DIR)/$(COMPOSE_FILE)
-	lxc file push --recursive $(TRAEFIK_DIR) $(REMOTE)$(STACK_DIR)/
 	lxc file push $(SERVICE) $(REMOTE)/etc/systemd/system/$(SERVICE)
 	lxc exec $(REMOTE) -- systemctl daemon-reload
 	lxc exec $(REMOTE) -- systemctl enable --now $(SERVICE)
@@ -20,13 +18,13 @@ deploy:
 	lxc exec $(REMOTE) -- systemctl status $(SERVICE) --no-pager
 
 pull:
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE) pull'
+	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) pull'
 
 up:
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE) up -d'
+	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) up -d'
 
 down:
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE) down'
+	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) down'
 
 restart:
 	lxc exec $(REMOTE) -- systemctl restart $(SERVICE)
@@ -39,14 +37,11 @@ status:
 	lxc exec $(REMOTE) -- systemctl status $(SERVICE) --no-pager || true
 	@echo ""
 	@echo "=== Containers ==="
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE) ps'
+	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) ps'
 	@echo ""
 
 logs:
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE) logs --tail=50'
-
-logs-traefik:
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE) logs traefik --tail=50'
+	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) logs --tail=50'
 
 shell:
 	lxc exec $(REMOTE) -- bash

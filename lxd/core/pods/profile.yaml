@@ -6,8 +6,7 @@ config:
   security.nesting: "true"
   security.privileged: "false"
   raw.lxc: |
-    lxc.apparmor.profile = unconfined
-    lxc.cap.drop =
+    lxc.apparmor.allow_nesting = 1
 devices:
   gpu:
     type: gpu

@@ -1,14 +1,13 @@
 name: torrent
 description: Torrent stack profile (gluetun VPN + *arr suite as quadlets)
 config:
-  limits.cpu: "2"
-  limits.memory: 8GB
+  limits.cpu: "1"
+  limits.memory: 4GB
   limits.memory.swap: "false"
   security.nesting: "true"
   security.privileged: "false"
   raw.lxc: |
-    lxc.apparmor.profile = unconfined
-    lxc.cap.drop =
+    lxc.apparmor.allow_nesting = 1
 devices:
   appdata:
     path: /ssd/appdata/torrent

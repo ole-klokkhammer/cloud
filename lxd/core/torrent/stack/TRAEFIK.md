@@ -1,12 +1,17 @@
 # traefik
 
-traefik runs as a docker service inside the torrent stack (`docker-compose.yaml`),
-not as a quadlet - the torrent VM has docker, not podman. it is `network_mode: host`
-so it binds :80 and :8081 directly on the VM (192.168.10.146).
+traefik runs as a compose service inside the torrent stack (`compose.yaml`,
+`podman compose`), not as a quadlet. it is `network_mode: host` so it binds
+:80 and :443 directly on the LXC.
 
-the docker provider watches the VM docker socket and picks up the
-`traefik.http.*` labels on each web UI container. backends point at the
-host-published ports (gluetun publishes them to the VM).
+there is no `providers.podman` in traefik v3 - use the **docker provider**
+against podman's docker-compatible API socket: `podman.socket` must be enabled
+in the LXC (`systemctl enable --now podman.socket`), and the compose file
+mounts `/run/podman/podman.sock` as `/var/run/docker.sock:ro`. the provider
+picks up the `traefik.http.*` labels on each web UI container. because the
+apps share gluetun's netns (podman sets no container-IP env there), backends
+use explicit `loadbalancer.server.url=http://127.0.0.1:<port>` - valid since
+traefik is on host network.
 
 ## urls
 
@@ -32,9 +37,9 @@ notes:
 
 ## deploy
 
-from `logical/linuxcontainers/torrent/stack/`:
+from `lxd/core/torrent/quadlets/stack/` (run on core):
 
-    make sync up   # push compose files to the vm, then recreate changed containers
+    make sync      # push compose.yaml to the LXC, then recreate changed containers
 
 `docker compose up -d` only recreates the containers whose config/labels
 changed, so gluetun-vpn (and the vpn session) is left alone.

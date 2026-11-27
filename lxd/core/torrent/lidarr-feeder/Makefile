@@ -1,4 +1,4 @@
-LXC := core:core-cloud
+LXC := core:torrent
 IMAGE := registry.linole.org/lidarr-feeder
 TAG := 1.0.37
 QUADLET_NAME := lidarr-feeder

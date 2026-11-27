@@ -48,17 +48,17 @@ import time
 from collections import deque
 from datetime import datetime, timedelta, timezone
 
-from common.config import environment
-from services.annotate import (
+from lxd.core.pods.quadlets.surveillance.detector.app.common.config import environment
+from lxd.core.pods.quadlets.surveillance.detector.app.services.annotate import (
     draw_boxes,
 )
-from services.live_push import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.live_push import (
     LivePusher,
 )
-from services.tracker import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.tracker import (
     Tracker,
 )
-from services.triton_client import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.triton_client import (
     TritonClient,
 )
 

@@ -25,7 +25,7 @@ devices:
     type: disk
   podman_store:
     path: /ssd/podman
-    source: /ssd/podman
+    source: /ssd/podman/pods
     shift: "true"
     type: disk
   models:

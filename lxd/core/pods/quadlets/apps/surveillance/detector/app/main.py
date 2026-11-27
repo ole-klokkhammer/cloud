@@ -23,19 +23,19 @@ import os
 import signal
 import sys
 import threading
-from common.config import (
+from lxd.core.pods.quadlets.surveillance.detector.app.common.config import (
     environment,
 )
-from services.detector import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.detector import (
     Detector,
 )
-from services.live_push import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.live_push import (
     LivePusher,
 )
-from services.mqtt_pub import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.mqtt_pub import (
     MqttPub,
 )
-from services.rtsp import (
+from lxd.core.pods.quadlets.surveillance.detector.app.services.rtsp import (
     RtspStream,
 )
 

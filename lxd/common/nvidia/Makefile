@@ -13,7 +13,11 @@
 # Knobs (make overrides, mirror the script's env):
 #   LXC, LXC_BIN, CTK_VERSION, CDI_OUTPUT, CDI_DIR, SKIP_APT_UPDATE
 
-LXC ?= core:cloud
+LXC ?= $(shell \
+  printf 'target LXC [core:torrent]: ' >&2; \
+  read -r _l </dev/tty; _l=$${_l:-core:torrent}; \
+  case "$$_l" in *:*) ;; *) _l="core:$$_l";; esac; \
+  echo "$$_l")
 CORE_SSH ?= core
 LXC_BIN ?= lxc
 

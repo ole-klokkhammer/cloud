@@ -20,10 +20,9 @@ ReadOnly=true
 Image=docker.io/library/traefik:v3.7
 Exec=--api.insecure=true \
     --api.dashboard=true \
-    --providers.file.directory=/etc/traefik/dynamic \
     --entrypoints.web.address=:80 \
     --entrypoints.websecure.address=:443 \
-    --entrypoints.mqtt.address=:1883 \
+    --providers.file.directory=/etc/traefik/dynamic \
     --providers.file.watch=true \
     --log.level=INFO
 

@@ -1,7 +1,18 @@
 #!/bin/bash
+
+# 0. ensure /ssd/podman is mounted and has enough space
+if ! mountpoint -q /ssd/podman; then
+  echo "STOP: /ssd/podman is not a mount point."
+  echo "Check the instance profile's podman_store device (source: /ssd/podman/<name>)."
+  exit 1
+fi
+df -h /ssd/podman
+read -rp "Does the above look like the right podman store dataset? [y/N] " ans
+[[ "$ans" =~ ^[Yy] ]] || { echo "aborted"; exit 1; }
+
  
 # 1. Install Podman 
-sudo apt update && sudo apt install -y podman systemd-container passt
+sudo apt update && sudo apt install -y podman systemd-container passt podman-compose
 
 # 2. Storage Configuration
 cat > /etc/containers/storage.conf << 'EOF'

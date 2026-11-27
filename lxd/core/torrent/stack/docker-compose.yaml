@@ -10,7 +10,7 @@ services:
     volumes:
       - /lib/modules:/lib/modules:ro
     env_file:
-      - ./torrent-stack.env
+      - /ssd/appdata/env/torrent.env
     ports:     
       - "8191:8191" # flaresolverr
       - "6881:6881" # qbittorrent
@@ -111,7 +111,7 @@ services:
     network_mode: "service:gluetun-vpn"
     environment:
       - LOG_LEVEL=info
-      - TZ=Europe/Oslo
+      - TZ=Europe/Osloproviders
       - PORT=5055
     volumes:
       - /torrent/config/jellyseerr:/app/config
@@ -146,8 +146,8 @@ services:
       - --providers.docker.exposedByDefault=false
       - --providers.docker.allowEmptyServices=true
       - --log.level=INFO
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+    volumes: 
+      - /run/docker/docker.sock:/var/run/docker.sock:ro
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.dashboard.rule=Host(`dashboard.torrent.homelan`)"

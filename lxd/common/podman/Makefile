@@ -1,7 +1,12 @@
 # podman common Makefile - setup + registry login + GC for ANY podman LXC.
 # fresh LXC:  make LXC=core:<name> setup && make LXC=core:<name> deploy
 # (cloud, llm, ... - the only podman hosts; see GC unit for why it is gentle.)
-LXC ?= core:llm
+# interactive prompt when LXC=... isn't given; entering "pods" → core:pods
+LXC ?= $(shell \
+  printf 'target LXC [core:torrent]: ' >&2; \
+  read -r _l </dev/tty; _l=$${_l:-core:torrent}; \
+  case "$$_l" in *:*) ;; *) _l="core:$$_l";; esac; \
+  echo "$$_l")
 UNIT_DIR := etc/systemd/system
 REGISTRY_SERVICE := podman-registry-login.service
 GC_SERVICE       := podman-gc.service

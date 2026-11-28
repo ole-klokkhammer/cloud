@@ -1,0 +1,16 @@
+[Unit]
+Description=Persistent torrent killswitch (default-deny OUTPUT unless VPN)
+# Arm as early as the network stack exists, and before anything that could
+# generate outbound traffic (containers, the tunnel itself).
+After=network-pre.target
+Wants=network-pre.target
+Before=network-online.target podman.service podman.socket wg-quick@wg0.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=-/etc/default/killswitch
+ExecStart=/usr/local/sbin/killswitch.sh start
+
+[Install]
+WantedBy=multi-user.target

@@ -2,8 +2,9 @@ LXC := core:torrent
 IFACE := wg0
 CONF := $(IFACE).conf
 REMOTE_CONF_DIR := ssd/appdata/torrent/wireguard
+PORT_UNIT := proton-port-forward
 
-.PHONY: install check deploy restart status egress logs unblock remove
+.PHONY: install check deploy restart status egress logs remove
 
 oneshot: install check deploy status
 
@@ -29,6 +30,12 @@ check:
 	if [ -z "$$v" ]; then echo "MISSING: apt install natpmpc (>= 20230423 - older builds misread the gateway reply)"; \
 	elif [ "$$v" -lt 20230423 ]; then echo "WARNING: natpmpc $$raw predates 20230423, which Proton says misreads the reply"; \
 	else echo "ok: natpmpc $$raw"; fi
+	# The killswitch is its own component (../killswitch) because it must be
+	# armed even when the tunnel is not, but 'make check' is the pre-flight
+	# you run before trusting this box with your real IP, so verify it here too.
+	@lxc exec $(LXC) -- systemctl is-enabled killswitch.service >/dev/null 2>&1 \
+		&& echo "ok: killswitch.service enabled (see ../killswitch)" \
+		|| echo "MISSING: run 'make deploy' in ../killswitch - without it a failed tunnel start leaks"
 
 # The real file lives on the appdata ZFS dataset (0600 - it holds your private
 # key), and wg-quick is handed a symlink, since /etc/wireguard/ is the only
@@ -58,12 +65,7 @@ egress:
 logs:
 	lxc exec $(LXC) -- journalctl -u wg-quick@$(IFACE) -u $(PORT_UNIT) -f --no-pager
 
-# escape hatch: if wg-quick was killed the PreDown rules can outlive the tunnel
-# and lock the box out of the internet. Only drops the two rules this config
-# adds (match the subnet here if you change it in wg0.conf).
-unblock:
-	lxc exec $(LXC) -- sh -c 'iptables -S OUTPUT | grep -E "dst-type LOCAL -j REJECT|-o eth0 -d 192.168.10.0/24 -j ACCEPT" | sed "s/^-A/-D/" | while read -r rule; do iptables $$rule; done; true'
-
-remove: down
+remove:
+	lxc exec $(LXC) -- systemctl disable --now wg-quick@$(IFACE)
 	lxc exec $(LXC) -- rm -f /etc/wireguard/$(CONF)
 	lxc exec $(LXC) -- rm -f /$(REMOTE_CONF_DIR)/$(CONF)

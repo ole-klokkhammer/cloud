@@ -1,4 +1,5 @@
 *.env
-wireguard
 bin/
 obj/
+# real configs carry a private key; only wg0.conf.example is tracked
+wireguard/wg*.conf

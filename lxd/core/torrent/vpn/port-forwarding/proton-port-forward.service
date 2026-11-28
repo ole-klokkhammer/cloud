@@ -1,0 +1,27 @@
+# Static replacement for the old `systemd-run --unit=proton-port-forward`
+# ad-hoc unit. Deployed by `make deploy-port-forward` to
+# /etc/systemd/system/ in the torrent LXC, where it survives a reboot and an
+# LXC restart, starts only once the tunnel is up, and restarts itself on
+# failure. A transient systemd-run unit did none of that.
+#
+# The lease request goes to the tunnel's own gateway address, which the
+# killswitch treats as LOCAL, so no extra firewall rules are needed - but the
+# unit waits for wg-quick so natpmpc never hammers a dead gateway at boot.
+
+[Unit]
+Description=Proton VPN port-forward lease for qBittorrent
+Wants=network-online.target
+After=network-online.target wg-quick@wg0.service
+BindsTo=wg-quick@wg0.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/proton-port-forward.sh
+EnvironmentFile=-/ssd/appdata/env/torrent.env
+Restart=on-failure
+RestartSec=10
+KillMode=mixed
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

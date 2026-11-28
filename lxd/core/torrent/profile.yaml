@@ -9,6 +9,12 @@ config:
   raw.lxc: |
     lxc.apparmor.allow_nesting = 1
 devices:
+  # wg-quick in the LXC needs this; gluetun asked for it from compose, but an
+  # unprivileged container only sees /dev/net/tun if the profile hands it in.
+  tun:
+    path: /dev/net/tun
+    source: /dev/net/tun
+    type: unix-char
   appdata:
     path: /ssd/appdata/torrent
     shift: "true"

@@ -1,7 +1,8 @@
 # Traefik dynamic configuration (file provider).
-# Loaded from ./traefik/ by --providers.file.directory=./traefik
-# Traefik runs with network_mode: host, so all backends are reachable on 127.0.0.1
-# (the app containers share gluetun's netns, publishing their ports there).
+# Pushed by `make sync` to /ssd/appdata/torrent/traefik/dynamic, which
+# traefik.container mounts at /etc/traefik/dynamic (watch=true hot-reloads it).
+# Traefik runs on the LXC's host network, so all backends are reachable on
+# 127.0.0.1 (the app containers share gluetun's netns, publishing their ports there).
 
 http:
   routers:
@@ -69,4 +70,4 @@ http:
     dashboard:
       loadBalancer:
         servers:
-          - url: http://127.0.0.1:8081
+          - url: http://127.0.0.1:8090

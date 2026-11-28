@@ -1,6 +1,4 @@
-HOST := core
-CONTAINER := torrent
-REMOTE := $(HOST):$(CONTAINER)
+REMOTE := core:torrent
 SERVICE := torrent-stack.service
 
 COMPOSE_CMD := podman compose
@@ -41,7 +39,7 @@ status:
 	@echo ""
 
 logs:
-	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) logs --tail=50'
+	lxc exec $(REMOTE) -- sh -c 'cd $(STACK_DIR) && $(COMPOSE_CMD) logs -f qbittorrent'
 
 shell:
 	lxc exec $(REMOTE) -- bash

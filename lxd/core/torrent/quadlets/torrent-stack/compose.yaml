@@ -1,30 +1,8 @@
 services: 
 
-  gluetun-vpn:
-    image: qmcgaw/gluetun
-    cap_add:
-      - NET_ADMIN
-      - SYS_MODULE
-    devices:
-      - /dev/net/tun:/dev/net/tun
-    volumes:
-      - /lib/modules:/lib/modules:ro
-    env_file:
-      - /ssd/appdata/env/torrent.env
-    ports:     
-      - "8191:8191" # flaresolverr
-      - "6881:6881" # qbittorrent
-      - "6881:6881/udp" # qbittorrent
-      - "8080:8080" # qbittorrent
-      - "7878:7878" # radarr
-      - "8989:8989" # sonarr
-      - "8686:8686" # lidarr
-      - "9117:9117" # jackett
-      - "5055:5055" # jellyseerr
-
   qbittorrent:
     image: ghcr.io/linuxserver/qbittorrent
-    network_mode: "service:gluetun-vpn"
+    network_mode: "host"
     environment:
       - PUID=1000
       - PGID=1000
@@ -36,7 +14,7 @@ services:
 
   radarr:
     image: ghcr.io/linuxserver/radarr
-    network_mode: "service:gluetun-vpn"
+    network_mode: "host"
     environment:
       - PUID=1000
       - PGID=1000
@@ -48,7 +26,7 @@ services:
 
   sonarr:
     image: ghcr.io/linuxserver/sonarr
-    network_mode: "service:gluetun-vpn"
+    network_mode: "host"
     environment:
       - PUID=1000
       - PGID=1000
@@ -60,7 +38,7 @@ services:
 
   lidarr:
     image: ghcr.io/linuxserver/lidarr
-    network_mode: "service:gluetun-vpn"
+    network_mode: "host"
     environment:
       - PUID=1000
       - PGID=1000
@@ -72,7 +50,7 @@ services:
 
   jackett:
     image: ghcr.io/linuxserver/jackett
-    network_mode: "service:gluetun-vpn"
+    network_mode: "host"
     environment:
       - PUID=1000
       - PGID=1000
@@ -83,7 +61,7 @@ services:
 
   jellyseerr:
     image: fallenbagel/jellyseerr:latest
-    network_mode: "service:gluetun-vpn"
+    network_mode: "host"
     environment:
       - LOG_LEVEL=info
       - TZ=Europe/Osloproviders
@@ -93,7 +71,7 @@ services:
 
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr
-    network_mode: "service:gluetun-vpn" 
+    network_mode: "host" 
     environment:
       - LOG_LEVEL=debug
       - TZ=Europe/Oslo
@@ -101,19 +79,3 @@ services:
       - PORT=8191
       - HEADLESS=true
       - BROWSER_TIMEOUT=55000
-
-  traefik:
-    image: docker.io/library/traefik:v3.7
-    network_mode: "host"
-    restart: unless-stopped
-    command:
-      - --entrypoints.web.address=:80
-      - --entrypoints.websecure.address=:443
-      - --entrypoints.traefik.address=:8081
-      - --api.insecure=true
-      - --api.dashboard=true
-      - --providers.file.directory=/etc/traefik/dynamic
-      - --providers.file.watch=true
-      - --log.level=INFO
-    volumes: 
-      - ./traefik:/etc/traefik/dynamic:ro

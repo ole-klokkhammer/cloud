@@ -10,16 +10,19 @@ config:
   # killswitch cannot see. Namespaced net.ipv6.* keys only - kernel.disable_ipv6
   # is host-wide, not settable per container. 'default' as well as 'all' so a
   # fresh iface cannot re-enable itself; killswitch.sh start asserts it.
-  # ip_forward is only needed once something runs on a podman bridge (netavark
-  # refuses to create a network with forwarding off); while every quadlet is
-  # Network=host the killswitch installs no FORWARD rules, so it stays unused.
+  # ip_forward must be stated as 0, not left out: LXD only writes the keys it
+  # lists, and a fresh netns comes up with forwarding on, so absence is not
+  # safety (measured - after deleting the line and restarting, it read 1). With
+  # it at 0, netavark refuses to create a bridge at all, which is the primary
+  # defence; killswitch.sh's TORRENT_KSF reject is the belt and 'status' prints
+  # the value, because this one is easy to undo with a single 'sysctl -w'.
   # Keep comments out of the raw.lxc block itself - LXD parses each line as an
   # lxc.conf key.
   raw.lxc: |
     lxc.apparmor.allow_nesting = 1
     lxc.sysctl.net.ipv6.conf.all.disable_ipv6 = 1
     lxc.sysctl.net.ipv6.conf.default.disable_ipv6 = 1
-    lxc.sysctl.net.ipv4.ip_forward = 1
+    lxc.sysctl.net.ipv4.ip_forward = 0
 devices:
   # wg-quick in the LXC needs this; gluetun asked for it from compose, but an
   # unprivileged container only sees /dev/net/tun if the profile hands it in.

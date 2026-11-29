@@ -10,7 +10,6 @@
 # Rules live in a dedicated chain reached via a single jump rule, so
 # re-arming is an atomic flush + rebuild:
 #   TORRENT_KS  <- OUTPUT       (host-netns traffic, incl. all host-network pods)
-#   TORRENT_KSF <- FORWARD      (only when podman bridges exist; see below)
 #
 # IPv6: no v6 chain. IPv6 is disabled in this LXC by the profile
 # (lxc.sysctl.net.ipv6.conf.all.disable_ipv6), and 'start' asserts that
@@ -18,18 +17,14 @@
 # crept back would reach the internet via eth0 with nothing to stop it.
 # Asserting turns that into a failed unit rather than a silent leak.
 #
-# SCOPE: OUTPUT is the whole story for host-network traffic, which is what the
-# stack uses today. Bridged containers are NOT covered by OUTPUT - their
-# packets are forwarded (FORWARD + POSTROUTING), so a container on a podman
-# bridge reaches the internet via eth0 (real IP) the moment wg0 drops. The
-# TORRENT_KSF chain below closes that, and unlike the OUTPUT chain it is
-# conditional: with no podman bridge present there is no forwarded traffic, so
-# nothing is installed. A FORWARD policy of your own, or netavark's own jumps,
-# can pre-empt it - 'status' checks the ordering and says so.
-#
-# The twin is a deny; making the tunnel REACHABLE from a forwarded source is
-# the other half (MASQUERADE out wg0, ip_forward in the profile, MSS clamp).
-# Without those the containers are offline rather than tunneled.
+# SCOPE: OUTPUT is the whole story, because every container in this LXC uses
+# host networking and so lives in this netns. That assumption is load bearing:
+# a container on a podman bridge never traverses OUTPUT - its packets are
+# forwarded (FORWARD + POSTROUTING), which nothing here governs - and would
+# reach the internet via eth0, with your real IP, the moment wg0 drops. 'status'
+# therefore names any non-host container it finds. If that ever prints, this
+# file is the wrong tool for that workload: it needs a FORWARD policy of its
+# own, which is a different thing to design and to leak-test.
 #
 # Usage: killswitch.sh {start|stop|status}
 set -euo pipefail
@@ -38,11 +33,7 @@ LAN="${KILLSWITCH_LAN:-192.168.10.0/24}"
 WG_IF="${KILLSWITCH_WG_IF:-wg0}"
 MARK="${KILLSWITCH_MARK:-0xca6c}"
 CHAIN=TORRENT_KS
-# Bridge/podman half. Only installed while a podman bridge interface exists,
-# so a host-network-only box grows no FORWARD policy at all.
 F_CHAIN=TORRENT_KSF
-BRIDGE_NET="${KILLSWITCH_BRIDGE_NET:-10.89.0.0/16}"
-PODMAN_IFGLOB='podman+'
 
 assert_ipv6_off() {
     # The rules below are IPv4-only, so a live IPv6 is a real-IP leak that
@@ -56,7 +47,8 @@ arm_output() {
     # Mirror of wg-quick's OUTPUT rule, but with the interface and fwmark
     # resolved from our own config instead of %i (systemd's unit-instance
     # specifier, which wg-quick expands but a plain bash script cannot).
-    local mark
+    # global: 'start' reports the value actually used, which may be the one the
+    # tunnel reports rather than the one configured.
     # 'wg show <if> fwmark' exits 0 with EMPTY output when the iface is absent
     # (boot: we arm before wg-quick) or when wg0.conf sets no FwMark. An empty
     # value here would build a malformed '--mark' rule, so fall back to the
@@ -83,65 +75,36 @@ disarm_output() {
     iptables -X "$CHAIN" 2>/dev/null || true
 }
 
-podman_bridges() { # succeeds when any podman bridge interface exists
-    ip -o link show 2>/dev/null | grep -q ': podman'
-}
-
+# Nothing on this box is supposed to forward, so forwarded traffic is not
+# misrouted workloads - it is the killswitch being bypassed. A container on a
+# podman bridge never traverses OUTPUT, so this is the only rule that speaks
+# for it. The profile keeps net.ipv4.ip_forward=0, which makes netavark refuse
+# to create a bridge at all; that is the primary defence and this is the belt,
+# because a sysctl is one 'sysctl -w' away and an iptables rule is not.
+#
+# Deliberately a blanket reject with no accepts above it. If a workload ever
+# genuinely needs forwarded traffic, it needs a masquerade out of the tunnel,
+# an MSS clamp, LAN and reply accepts, and a jump above netavark's own - all
+# designed on purpose and leak-tested, not this one rule widened.
 arm_forward() {
-    # Nothing is forwarded on a host-network-only box, so grow no FORWARD
-    # policy at all rather than a deny that can only misfire later.
-    if ! podman_bridges; then disarm_forward; return 0; fi
-    # Inserted ABOVE netavark's own jumps on purpose: its per-network chain
-    # carries a blanket '-i podmanN ! -o podmanN -j ACCEPT' that would swallow
-    # every new container connection before an appended chain ever saw it.
-    # Being first also means netavark's accepts do not run for us, so the
-    # replies and LAN flows it used to accept have to be accepted here.
     iptables -N "$F_CHAIN" 2>/dev/null || { iptables -F "$F_CHAIN"; iptables -D FORWARD -j "$F_CHAIN"; }
-    iptables -A "$F_CHAIN" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
-    iptables -A "$F_CHAIN" -o "$PODMAN_IFGLOB" -j ACCEPT          # still inside the bridge
-    iptables -A "$F_CHAIN" -d "$LAN" -j ACCEPT                    # NAS and LAN peers
-    iptables -A "$F_CHAIN" ! -o "$WG_IF" -j REJECT --reject-with icmp-port-unreachable
-    # '-o wg0' falls off the end back into FORWARD, where podman and the
-    # policy rules route it to the tunnel.
+    iptables -A "$F_CHAIN" -j REJECT --reject-with icmp-port-unreachable
+    # First, so netavark's per-network '-i podmanN ! -o podmanN -j ACCEPT'
+    # cannot pre-empt it; 'make status' prints FORWARD so drift is visible.
     iptables -I FORWARD 1 -j "$F_CHAIN"
-    # podman's MASQUERADE only covers the bridges; Proton will not route 10.89.x.
-    iptables -t nat -C POSTROUTING -s "$BRIDGE_NET" -o "$WG_IF" -j MASQUERADE 2>/dev/null \
-        || iptables -t nat -A POSTROUTING -s "$BRIDGE_NET" -o "$WG_IF" -j MASQUERADE
-    # Tunnel MTU is 1420; without this large bodies blackhole instead of failing.
-    iptables -C FORWARD -p tcp --tcp-flags SYN,RST SYN -o "$WG_IF" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null \
-        || iptables -A FORWARD -p tcp --tcp-flags SYN,RST SYN -o "$WG_IF" -j TCPMSS --clamp-mss-to-pmtu
 }
 
 disarm_forward() {
     iptables -D FORWARD -j "$F_CHAIN" 2>/dev/null || true
     iptables -F "$F_CHAIN" 2>/dev/null || true
     iptables -X "$F_CHAIN" 2>/dev/null || true
-    iptables -t nat -D POSTROUTING -s "$BRIDGE_NET" -o "$WG_IF" -j MASQUERADE 2>/dev/null || true
-    iptables -D FORWARD -p tcp --tcp-flags SYN,RST SYN -o "$WG_IF" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
-}
-
-
-check_forward_ordering() {
-    # netavark inserts its jumps at the top of FORWARD too, and a podman
-    # restart or 'podman network create' can land one above ours. That makes
-    # the block inert without changing anything else 'status' would show.
-    # Nothing to pre-empt when the twin was never installed (no bridge), so
-    # stay quiet rather than training anyone to ignore this warning.
-    iptables -S "$F_CHAIN" >/dev/null 2>&1 || return 0
-    local first
-    # Our own TCPMSS rule is not a policy chain, so ignore it when looking for
-    # something that could pre-empt the reject.
-    first=$(iptables -S FORWARD | grep -v -- 'TCPMSS' | grep -m1 -- '-j ' || true)
-    if [ -n "$first" ] && ! printf '%s' "$first" | grep -q -- "-j $F_CHAIN"; then
-        echo "[killswitch] WARN: '$first' precedes '-j $F_CHAIN' - the block is inert, run 'make block'" >&2
-    fi
 }
 
 check_container_networks() {
-    # OUTPUT cannot cover a container on a bridge - only TORRENT_KSF can, and
-    # that exists only while the bridge exists. Name the workloads whose
-    # coverage depends on which chain is installed, rather than leaving it as
-    # an exercise for whoever wonders why the counters never moved.
+    # Canary for the SCOPE assumption above. OUTPUT cannot see a container on a
+    # bridge, and there is no FORWARD policy here to catch it, so one such
+    # container is a complete bypass of this killswitch - not a narrower one.
+    # Name it rather than let it look like any other pod.
     local bridged
     # 'podman inspect', not 'podman ps --format {{.NetworkMode}}' - that field
     # does not exist on ps and yields an empty string, which then looks like a
@@ -151,8 +114,8 @@ check_container_networks() {
         --format '{{.Name}} {{.HostConfig.NetworkMode}}' 2>/dev/null \
         | awk 'NF >= 2 && $2 != "host" && $2 !~ /^container:/' || true)
     if [ -n "$bridged" ]; then
-        echo "[killswitch] not covered by $CHAIN (relies on $F_CHAIN):"
-        while IFS= read -r line; do [ -n "$line" ] && echo "  $line"; done <<< "$bridged"
+        echo "[killswitch] WARN: no OUTPUT coverage for these (forwarded traffic, not this file):" >&2
+        while IFS= read -r line; do [ -n "$line" ] && echo "  $line" >&2; done <<< "$bridged"
     fi
 }
 
@@ -161,16 +124,11 @@ case "${1:-}" in
         assert_ipv6_off
         arm_output
         arm_forward
-        if podman_bridges; then
-            echo "[killswitch] armed incl. FORWARD twin (bridge-net=$BRIDGE_NET)"
-        else
-            echo "[killswitch] armed (lan=$LAN wg=$WG_IF mark=$MARK; no podman bridge -> no FORWARD rules)"
-        fi
-        check_forward_ordering
+        echo "[killswitch] armed (lan=$LAN wg=$WG_IF mark=$mark; no forwarding)"
         ;;
     stop)
-        # Emergency release: deleting the jumps makes every rule unreachable,
-        # so egress flows freely again. Run 'make block' (or systemctl restart
+        # Emergency release: deleting the jump makes every rule unreachable, so
+        # egress flows freely again. Run 'make block' (or systemctl restart
         # killswitch) to re-arm.
         disarm_output
         disarm_forward
@@ -179,11 +137,12 @@ case "${1:-}" in
     status)
         echo "iptables OUTPUT:"; iptables -S OUTPUT
         echo "iptables $CHAIN:"; iptables -S "$CHAIN" 2>/dev/null || echo "  (absent)"
-        echo "iptables FORWARD:"; iptables -S FORWARD
-        echo "iptables $F_CHAIN:"; iptables -S "$F_CHAIN" 2>/dev/null || echo "  (absent - no podman bridge, nothing forwarded)"
-        echo "iptables nat POSTROUTING (tunnel masquerade):"
-        iptables -t nat -S POSTROUTING | grep -e MASQUERADE -e "$WG_IF" || echo "  (none)"
-        check_forward_ordering
+        echo "iptables FORWARD (must show '-j $F_CHAIN' first):"; iptables -S FORWARD
+        echo "iptables $F_CHAIN:"; iptables -S "$F_CHAIN" 2>/dev/null || echo "  (absent)"
+        # 0 is the resting state the profile sets. podman raises it on its own
+        # when a bridge network is created or used, so a 1 here means a bridge
+        # exists - which is exactly when TORRENT_KSF becomes the defence.
+        echo "sysctl net.ipv4.ip_forward: $(sysctl -qn net.ipv4.ip_forward 2>/dev/null) (0 at rest; podman raises it for bridges)"
         check_container_networks
         ;;
     *)

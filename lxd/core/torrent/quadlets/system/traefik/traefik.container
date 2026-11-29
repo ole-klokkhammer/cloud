@@ -5,10 +5,10 @@ RequiresMountsFor=/ssd/appdata/traefik/dynamic
 
 [Container]
 ContainerName=traefik
-Network=torrent.network
-
-PublishPort=80:80
-PublishPort=443:443
+# Host networking on purpose: the killswitch (vpn/killswitch) governs OUTPUT
+# only, and a container on a bridge is forwarded traffic that it does not see.
+# No PublishPort either - on the host network the entrypoints bind directly.
+Network=host
 
 DropCapability=ALL
 AddCapability=NET_BIND_SERVICE

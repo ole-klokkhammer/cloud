@@ -1,8 +1,9 @@
 # Traefik dynamic configuration (file provider).
 # Pushed by `make sync` to /ssd/appdata/torrent/traefik/dynamic, which
 # traefik.container mounts at /etc/traefik/dynamic (watch=true hot-reloads it).
-# Traefik runs on the LXC's host network, so all backends are reachable on
-# 127.0.0.1 (the app containers share gluetun's netns, publishing their ports there).
+# Traefik runs on the LXC's host network, so every backend is reachable on
+# 127.0.0.1. Keep it that way: a bridge here would make the backends forwarded
+# traffic, which the killswitch in vpn/killswitch does not cover.
 
 http:
   routers:

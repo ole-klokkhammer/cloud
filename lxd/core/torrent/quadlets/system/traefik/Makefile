@@ -3,7 +3,10 @@ QUADLET_NAME := traefik
 QUADLET_DIR := etc/containers/systemd
 DYNAMIC_DIR := ssd/appdata/torrent/traefik/dynamic
 
-.PHONY: deploy sync restart stop status logs
+# must match the router names in dynamic/routes.yaml
+APPS := qbittorrent radarr sonarr lidarr jackett jellyseerr dashboard
+
+.PHONY: deploy sync restart stop status logs check
 
 deploy: sync
 	lxc file push $(QUADLET_NAME).container $(LXC)/$(QUADLET_DIR)/$(QUADLET_NAME).container
@@ -25,3 +28,10 @@ status:
 
 logs:
 	lxc exec $(LXC) -- journalctl -u $(QUADLET_NAME) -f
+
+# every router must reach its upstream. 502 = Traefik cannot reach 127.0.0.1:<port>,
+# 000 = Traefik not listening on :80.
+check:
+	lxc exec $(LXC) -- sh -c 'for a in $(APPS); do printf "%-12s " $$a; \
+		curl -sS -o /dev/null -m 8 -w "%{http_code}\n" -H "Host: $$a.torrent.homelan" http://127.0.0.1/; done'
+

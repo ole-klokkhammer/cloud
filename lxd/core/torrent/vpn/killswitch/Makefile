@@ -14,14 +14,11 @@ SCRIPT := killswitch.sh
 # the journal, not on your terminal, so every target that changes state reads
 # the rules back - that is also how a refused arm (IPv6 assert) becomes
 # visible instead of leaving the box unshielded.
-# SCOPE: the OUTPUT chain covers host-network traffic, which is what the
-# stack uses today (measured: a container on a podman bridge leaks the real
-# IP when the tunnel drops, because it is forwarded, not locally generated).
-# The script also installs a FORWARD twin - but only while a podman bridge
-# interface exists, so it is dormant here. Run 'make block' after 'podman
-# network create' or a podman restart: netavark inserts its own FORWARD jumps
-# at the top too, and one above the twin makes the block inert. 'make status'
-# checks the ordering and warns.
+# SCOPE: OUTPUT only, which covers everything in this LXC because every quadlet
+# is Network=host. Measured, not assumed: a container on a podman bridge leaks
+# the real IP when the tunnel drops, since its traffic is forwarded rather than
+# locally generated and never traverses OUTPUT. So keep the quadlets on the host
+# network; 'make status' names any that are not.
 deploy:
 	lxc file push $(SERVICE_UNIT) $(LXC)/$(UNIT_DIR)/$(SERVICE_UNIT)
 	lxc file push $(SCRIPT) $(LXC)/$(SCRIPT_DIR)/$(SCRIPT)

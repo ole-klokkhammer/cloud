@@ -6,8 +6,20 @@ config:
   limits.memory.swap: "false"
   security.nesting: "true"
   security.privileged: "false"
+  # Proton carries no IPv6, so any v6 egress is a real-IP leak the v4-only
+  # killswitch cannot see. Namespaced net.ipv6.* keys only - kernel.disable_ipv6
+  # is host-wide, not settable per container. 'default' as well as 'all' so a
+  # fresh iface cannot re-enable itself; killswitch.sh start asserts it.
+  # ip_forward is only needed once something runs on a podman bridge (netavark
+  # refuses to create a network with forwarding off); while every quadlet is
+  # Network=host the killswitch installs no FORWARD rules, so it stays unused.
+  # Keep comments out of the raw.lxc block itself - LXD parses each line as an
+  # lxc.conf key.
   raw.lxc: |
     lxc.apparmor.allow_nesting = 1
+    lxc.sysctl.net.ipv6.conf.all.disable_ipv6 = 1
+    lxc.sysctl.net.ipv6.conf.default.disable_ipv6 = 1
+    lxc.sysctl.net.ipv4.ip_forward = 1
 devices:
   # wg-quick in the LXC needs this; gluetun asked for it from compose, but an
   # unprivileged container only sees /dev/net/tun if the profile hands it in.

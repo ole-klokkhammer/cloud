@@ -11,6 +11,10 @@ Type=oneshot
 RemainAfterExit=yes
 EnvironmentFile=-/etc/default/killswitch
 ExecStart=/usr/local/sbin/killswitch.sh start
+# Without this, 'systemctl stop' on a oneshot unit only marks it inactive and
+# leaves every rule in place - the escape hatch would be the script's own stop
+# path, which nothing else calls. Also makes 'restart' rebuild from empty.
+ExecStop=/usr/local/sbin/killswitch.sh stop
 
 [Install]
 WantedBy=multi-user.target

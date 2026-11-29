@@ -5,7 +5,7 @@ RequiresMountsFor=/ssd/appdata/traefik/dynamic
 
 [Container]
 ContainerName=traefik
-Network=host
+Network=torrent.network
 
 PublishPort=80:80
 PublishPort=443:443

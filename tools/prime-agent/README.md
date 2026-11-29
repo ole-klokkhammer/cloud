@@ -11,6 +11,7 @@ mounted workspace.
 ```
 /workspace                     <- your git repo (RW bind) -> the agent's CWD
 /home/agent/.prime/agent       <- per-workspace named volume (sessions, auth, kernel venv)
+/root/.config/lxc              <- per-sandbox named volume (LXD client cert -> fleet access)
 podman/models.json             <- repo copy, bind-mounted :ro (source of truth)
 /var/tmp                       <- bounded tmpfs (build scratch self-cleans)
 ```
@@ -26,8 +27,12 @@ podman/models.json             <- repo copy, bind-mounted :ro (source of truth)
 
 ## Security posture
 
-* **Isolated rootless network** (not host): no host-loopback or LAN access;
-  outbound internet only, which is all the agent makes.
+* **Isolated rootless network** (not host): the host's own loopback is
+  unreachable, and the container has no inbound ports. Outbound TCP still goes
+  anywhere routable, **including the LAN** (measured 2026-11-29 from the `cloud`
+  sandbox: `core:8443` and `core:22` both connect). So fleet access is gated by
+  credentials, not by the network - the LXD client cert, ssh keys and API tokens
+  are the real boundary, and each is granted per sandbox.
 * **`no-new-privileges`** and **`--cap-drop ALL`**, re-adding only what apt/npm
   need (CHOWN, DAC_OVERRIDE, FOWNER, FSETID, KILL, SETGID, SETUID, SETPCAP, SYS_CHROOT).
 * **`--pids-limit`** contains fork bombs and runaway builds.
@@ -65,6 +70,29 @@ sandbox" step after `./build.sh`.
 
 Inside the TUI, pick the provider/model: `qwen-local` / `llm`
 (Qwen3.8-Flash-Next-NVIDIA-NVFP4-Infernix), pointed at `https://llm.linole.org/v1`.
+
+## Fleet access (LXD)
+
+Every sandbox ships the LXD project's `lxc` client (static binary, version
+pinned in the Dockerfile) and reaches a host's LXD API at
+`https://<host>:8443` over the sandbox's outbound NAT. Trust is a **client
+certificate held by that sandbox**, kept in the `prime-agent-<slug>-lxc-client`
+volume so it survives image rebuilds and re-registration.
+
+```bash
+cd podman && ./build.sh                                  # bakes in lxc
+agent.sh <workspace-path> <slug>                         # mounts the cert volume
+lxc config trust add --name prime-agent-<slug> --projects default   # ON THE LXD HOST, once
+lxc remote add core '<token>'                            # IN THE SANDBOX
+lxc list core: --format=json                             # verify
+```
+
+Nothing fleet-side works before that trust exists; `403 Forbidden` is the
+tell. A fresh `agent.sh purge` drops the cert and needs a new token. Revoke a
+retired sandbox from the host with `lxc config trust remove <fingerprint>`.
+
+Commands, conventions and failure modes live in the project skill
+`.agents/skills/lxc-remote/SKILL.md`, which the agent loads on demand.
 
 ## Changing the LLM / model
 

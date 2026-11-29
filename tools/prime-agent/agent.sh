@@ -16,6 +16,9 @@
 #   * pids limit to contain fork bombs / runaway builds
 #   * /var/tmp is a bounded tmpfs — buildah/podman build scratch self-cleans
 #     on container restart instead of leaking onto disk
+#   * the LXD client trust cert for the fleet lives in its own per-sandbox
+#     volume at /root/.config/lxc: it survives rebuilds and re-registration,
+#     and 'purge' drops it (re-trust is one command on the LXD host)
 #   * models.json bind :ro; no host $HOME or dotfiles mounted
 #   * workspace is rw by design: the repo is the trust boundary
 #
@@ -47,10 +50,10 @@ register() {
     [[ -f "$MODEL_JSON" ]] || die "models.json not found at ${MODEL_JSON}"
     podman image exists "$IMAGE" >/dev/null 2>&1 || die "image ${IMAGE} missing: cd ${APPLIANCE_DIR}/podman && ./build.sh"
 
-    u="$(unit "$slug")"; vol="${u}-state"
+    u="$(unit "$slug")"; vol="${u}-state"; lxcvol="${u}-lxc-client"
     podman run -d --replace --name "$u" --hostname "$u" \
         --restart unless-stopped \
-        --working-dir /workspace \
+        --workdir /workspace \
         --security-opt no-new-privileges \
         --cap-drop ALL \
         --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add FSETID \
@@ -63,11 +66,13 @@ register() {
         -v "$ws":/workspace:rw \
         -v "$vol":/home/agent/.prime/agent \
         -v "$MODEL_JSON":/home/agent/.prime/agent/models.json:ro \
+        -v "$lxcvol":/root/.config/lxc \
         "$IMAGE" sleep infinity
 
     echo "sandbox ${u} -> ${ws}"
     echo "  TUI          : agent.sh exec ${slug}"
     echo "  state volume : ${vol}"
+    echo "  lxd cert vol : ${lxcvol} -> /root/.config/lxc"
 }
 
 remove() {
@@ -80,6 +85,7 @@ purge() {
     local slug="${1:?usage: agent.sh purge <slug>}"
     remove "$slug"
     podman volume rm "$(unit "$slug")-state" >/dev/null 2>&1 || true
+    podman volume rm "$(unit "$slug")-lxc-client" >/dev/null 2>&1 || true
     echo "purged $(unit "$slug") including its state volume"
 }
 

@@ -1,6 +1,7 @@
 ---
 name: lxc-remote
-description: Drive the homelab's LXD servers (remote `core` = 192.168.10.10, optionally `hub0`) over the network with the `lxc` client - exec commands inside an instance, list/inspect instances, push and pull files, read logs, manage snapshots and profiles. Use for any fleet-side task: "check podman ps on core:cloud", "restart the mqtt quadlet", "push mosquitto.conf to core:mqtt", "why is core:plex crash-looping", "what is running on core".
+description: |-
+  Drive the homelab's LXD servers (remote `core` = 192.168.10.10, optionally `hub0`) over the network with the `lxc` client - exec commands inside an instance, list/inspect instances, push and pull files, read logs, manage snapshots and profiles. Use for any fleet-side task: "check podman ps on core:cloud", "restart the mqtt quadlet", "push mosquitto.conf to core:mqtt", "why is core:plex crash-looping", "what is running on core".
 ---
 
 # LXC/LXD remote control
@@ -27,7 +28,7 @@ this sandbox is not trusted yet. Ask the user to run this **on core**, then past
 the printed token back:
 
 ```bash
-lxc config trust add --name prime-agent-cloud --projects default
+lxc config trust add --name sandbox-cloud --projects default   # = the sandbox's container name
 ```
 
 Then finish locally (non-interactive, no prompt):
@@ -37,14 +38,14 @@ lxc remote add core '<token>'
 lxc list core: --format=json | head
 ```
 
-The client cert is `$HOME/.config/lxc/client.{crt,key}` — a named volume
-(`prime-agent-<slug>-lxc-client`) mounted by `tools/prime-agent/agent.sh`, so it
-survives `agent.sh <path>` re-registration and image rebuilds. `agent.sh purge`
-deletes it, which needs a fresh token.
+The client cert is `$HOME/.config/lxc/client.{crt,key}`, kept in the sandbox's
+home volume (`sandbox-<name>-home`) that `tools/sandbox/sandbox.sh` mounts at
+`/root`, so it survives `sandbox.sh new <name>` re-creation and image rebuilds.
+`sandbox.sh remove <name> --purge` deletes it, which needs a fresh token.
 
 ### Install (only if `lxc` is missing)
 
-The image bakes it in (`tools/prime-agent/podman/Dockerfile`). A sandbox built
+The image bakes it in (`tools/sandbox/podman/Dockerfile`). A sandbox built
 before that, or an ad-hoc container, can self-heal:
 
 ```bash

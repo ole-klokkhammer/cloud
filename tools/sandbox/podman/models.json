@@ -1,6 +1,6 @@
 {
   "providers": {
-    "qwen-local": {
+    "local": {
       "baseUrl": "https://llm.linole.org/v1",
       "api": "openai-completions",
       "apiKey": "LOCAL_LLM_KEY",

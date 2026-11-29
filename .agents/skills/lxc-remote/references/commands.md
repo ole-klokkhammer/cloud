@@ -12,7 +12,7 @@ On the server (user side, one time per sandbox):
 
 ```bash
 lxc config trust list                                        # who is trusted now
-lxc config trust add --name prime-agent-cloud --projects default   # prints a token
+lxc config trust add --name sandbox-cloud --projects default  # prints a token
 lxc config trust add --name x --cert=client.crt --projects default # or: pin a known cert
 lxc config trust remove <fingerprint>                        # revoke
 ```
@@ -131,7 +131,7 @@ one long serial loop.
 | `LXD unix socket "/var/lib/lxd/unix.socket" not found` | Missing `core:` prefix - the CLI fell back to a local LXD server. |
 | `403 Forbidden` | Client cert not trusted, token expired, or the trust entry is restricted to a project you did not pass in `--project`. Re-run the trust bootstrap in `SKILL.md`. |
 | `x509: certificate signed by unknown authority` / `tls: failed to verify` | The server certificate changed (LXD reinstall or `lxc config trust` reset). Check the fingerprint, then `lxc remote remove core` + re-add with the token. |
-| `The remote "core" does not exist` | Remote never added, or `$HOME/.config/lxc` is not the mounted volume (check `lxc remote list`, then the `agent.sh` mount). |
+| `The remote "core" does not exist` | Remote never added, or `$HOME/.config/lxc` is not the mounted volume (check `lxc remote list`, then the `sandbox.sh` home-volume mount). |
 | `Error: EOF` right after `lxc remote add <name> <url>` | No token supplied, so the CLI waited on a prompt it cannot get. Use the token form. |
 | `Instance is not running` | `lxc start core:<i>` first (confirm with the user). For files, start it; for config, `lxc config show` works while stopped. |
 | `lxc exec` hangs forever | The command reads stdin. Add `</dev/null`, or give it arguments so it does not. |

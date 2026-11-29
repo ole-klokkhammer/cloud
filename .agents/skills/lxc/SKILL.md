@@ -1,3 +1,9 @@
+---
+name: lxc
+description: |-
+  Reference for LXC container configuration (lxc.container.conf(5) manual page). Consult when editing LXD profile YAML or lxc.* keys such as network device options, uid/gid maps, mounts, drops, caps and sysctls.
+---
+
 
 man7.org > Linux > man-pages
 

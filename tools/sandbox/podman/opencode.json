@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "local/llm",
+  "providers": {
+    "local": {
+      "name": "Local gateway",
+      "env": [
+        "LOCAL_LLM_KEY"
+      ],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://llm.linole.org/v1"
+      },
+      "models": {
+        "llm": {
+          "name": "Qwen3.8-Flash-Next (local)",
+          "limit": {
+            "context": 230000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  }
+}

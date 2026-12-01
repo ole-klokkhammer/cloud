@@ -4,10 +4,10 @@ config:
   user.host: core
   limits.memory: 164GB
   limits.memory.swap: "false"
-  raw.lxc: |
-    lxc.apparmor.profile = unconfined
-    lxc.cap.drop =
   security.nesting: "true"
+  security.privileged: "false"
+  raw.lxc: |
+    lxc.apparmor.allow_nesting = 1
 devices:
   eth0:
     name: eth0
@@ -16,9 +16,9 @@ devices:
     type: nic
     hwaddr: 00:16:3e:f8:e0:fb
   gpu:
-    type: gpu
     gputype: physical
-    id: nvidia.com/gpu=1
+    pci: 81:00.0
+    type: gpu
   root:
     path: /
     pool: zpool

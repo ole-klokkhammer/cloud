@@ -6,7 +6,7 @@
 
 set -euo pipefail
 
-export NVIDIA_CONTAINER_TOOLKIT_VERSION=1.20.1-1 
+export NVIDIA_CONTAINER_TOOLKIT_VERSION=1.20.2-1
 
 sudo apt-get update
 sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg2

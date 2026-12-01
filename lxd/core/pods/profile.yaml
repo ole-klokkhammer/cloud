@@ -3,15 +3,16 @@ description: Pod profile
 config:
   limits.memory: 64GB
   limits.memory.swap: "false"
+  nvidia.runtime: "true"
   security.nesting: "true"
   security.privileged: "false"
   raw.lxc: |
     lxc.apparmor.allow_nesting = 1
 devices:
   gpu:
-    type: gpu
     gputype: physical
-    id: nvidia.com/gpu=0
+    pci: "01:00.0"
+    type: gpu
   eth0:
     name: eth0
     nictype: bridged

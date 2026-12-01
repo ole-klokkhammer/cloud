@@ -17,7 +17,7 @@ devices:
     type: nic
   gpu:
     gputype: physical
-    id: nvidia.com/gpu=0
+    pci: "01:00.0"
     type: gpu
   media:
     path: /hdd/media

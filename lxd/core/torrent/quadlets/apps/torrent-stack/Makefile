@@ -3,7 +3,7 @@ SERVICE := torrent-stack.service
 
 COMPOSE_CMD := podman compose
 COMPOSE_FILE := compose.yaml
-STACK_DIR := /ssd/appdata/torrent/stack
+STACK_DIR := /ssd/ephemeral/torrent/stack
 
 # --- Deployment ---
 

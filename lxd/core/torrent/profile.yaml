@@ -31,9 +31,9 @@ devices:
     source: /dev/net/tun
     type: unix-char
   appdata:
-    path: /ssd/appdata/torrent
+    path: /ssd/ephemeral/torrent
     shift: "true"
-    source: /ssd/appdata/torrent
+    source: /ssd/ephemeral/torrent
     type: disk
   lidarr_env:
     path: /ssd/appdata/env/lidarr-feeder.env

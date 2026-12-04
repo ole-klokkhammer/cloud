@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-WorkingDirectory=/ssd/appdata/torrent/stack
+WorkingDirectory=/ssd/ephemeral/torrent/stack
 ExecStart=podman compose up -d
 ExecStop=podman compose down
 TimeoutStartSec=0

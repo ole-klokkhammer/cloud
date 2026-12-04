@@ -15,6 +15,7 @@ Volume=/usr/bin/numactl:/usr/bin/numactl:ro
 Environment=INFERNIX_CUDA_SYNC=blocking
 
 Image=registry.linole.org/infernix:latest
+ImagePullPolicy=missing
 Exec=sh -c 'numactl --interleave=all infernix-serve \
     /models/qwen3.8/wallawalla47_Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-00001-of-00003.infernix \
     --ngram-volume /models/qwen3.8/wallawalla47_Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix/Qwen3.8-Flash-Next-NVIDIA-NVFP4-Infernix.ngram \

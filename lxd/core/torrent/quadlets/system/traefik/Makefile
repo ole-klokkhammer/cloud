@@ -1,7 +1,7 @@
 LXC := core:torrent
 QUADLET_NAME := traefik
 QUADLET_DIR := etc/containers/systemd
-DYNAMIC_DIR := ssd/appdata/torrent/traefik/dynamic
+DYNAMIC_DIR := ssd/ephemeral/torrent/traefik/dynamic
 
 # must match the router names in dynamic/routes.yaml
 APPS := qbittorrent radarr sonarr lidarr jackett jellyseerr dashboard

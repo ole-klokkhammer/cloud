@@ -1,0 +1,27 @@
+name: openobserve
+description: OpenObserve logging backend profile
+config:
+  user.host: "core"
+  limits.cpu: "2"
+  limits.memory: 8GB
+devices:
+  eth0:
+    name: eth0
+    nictype: bridged
+    parent: br0
+    type: nic
+  env:
+    path: /ssd/appdata/env/openobserve.env
+    shift: "true"
+    source: /ssd/appdata/env/openobserve.env
+    type: disk
+  data:
+    path: /ssd/ephemeral/openobserve
+    shift: "true"
+    source: /ssd/ephemeral/openobserve
+    type: disk
+  root:
+    path: /
+    pool: zpool
+    type: disk
+project: default

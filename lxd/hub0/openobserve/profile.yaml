@@ -1,0 +1,30 @@
+name: openobserve
+description: OpenObserve observability sink (logs + metrics + alerts) for the whole fleet
+config:
+  user.host: "hub0"
+  limits.cpu: "4"
+  limits.memory: 6GB
+  security.nesting: "true"
+  security.privileged: "false"
+devices:
+  eth0:
+    name: eth0
+    nictype: bridged
+    parent: br0
+    type: nic
+    hwaddr: 00:16:3e:03:e1:0b
+  data:
+    source: /dev/ubuntu-vg/openobserve
+    path: /opt/openobserve/data
+    type: disk
+    shift: "true"
+  logs:
+    source: /dev/ubuntu-vg/logs
+    path: /opt/logs/remote
+    type: disk
+    shift: "true"
+  root:
+    path: /
+    pool: default
+    type: disk
+project: default

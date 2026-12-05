@@ -1,7 +1,7 @@
 LXC := core:torrent
 IFACE := wg0
 CONF := $(IFACE).conf
-REMOTE_CONF_DIR := ssd/appdata/torrent/wireguard
+REMOTE_CONF_DIR := appdata/wireguard
 PORT_UNIT := proton-port-forward
 
 .PHONY: install check deploy restart status egress logs remove

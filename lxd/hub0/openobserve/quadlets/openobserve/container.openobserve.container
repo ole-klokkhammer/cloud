@@ -1,0 +1,19 @@
+[Container]
+ContainerName=openobserve
+Image=openobserve/ziox:latest
+AutoUpdate=registry
+
+EnvironmentFile=container.openobserve.env
+
+Volume=/opt/openobserve/data:/data:rw
+PublishPort=5080:5080
+
+# belt over the profile's 6G: O2 itself capped
+Memory=4G
+CPUQuota=400%
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

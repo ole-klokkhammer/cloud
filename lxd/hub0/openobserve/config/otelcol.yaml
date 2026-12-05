@@ -1,0 +1,51 @@
+# otelcol-contrib config used by the otel-agent QUADLET (quadlets/otelcol/) in every
+# quadlet-running LXC; also the drop-in for the installer-script fallback on plain
+# hosts. Keep it in git; overwrite on rollout.
+#
+# Per-instance edits (setup loop does these with sed):
+#   - host.name value
+#   - journald units filter (optional)
+#
+# Inside the container: /var/log/journal + /run/log/journal are mounted :ro from the
+# LXC, and /var/lib/otelcol/queue is a named volume (persistent send queue).
+# hostmetrics note: cpu/memory/load scrapers read the LXC-host-visible /proc — good
+# enough at one-workload-per-LXC; filesystem scraper only sees mounted paths.
+
+receivers:
+  journald:
+    directory: /var/log/journal
+    # units: [mosquitto, ssh, "podman*"]   # omit to ship everything
+  hostmetrics:
+    collection_interval: 60s
+    scrapers: [cpu, memory, load, filesystem, disk, network, uptime]
+
+processors:
+  batch: {}
+  resource:
+    attributes:
+      - key: host.name
+        value: "REPLACE_ME"   # e.g. core:mqtt, hub0:zigbee, core
+        action: upsert
+
+exporters:
+  otlphttp:
+    endpoint: "http://logs.hub0.homelan:5080/api/default"
+    sending_queue:
+      enabled: true
+      storage: file_storage   # survives agent/host restart -> hub0 downtime loses nothing
+
+extensions:
+  file_storage:
+    directory: /var/lib/otelcol/queue
+
+service:
+  extensions: [file_storage]
+  pipelines:
+    logs:
+      receivers: [journald]
+      processors: [batch]
+      exporters: [otlphttp]
+    metrics:
+      receivers: [hostmetrics]
+      processors: [batch, resource]
+      exporters: [otlphttp]

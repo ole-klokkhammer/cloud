@@ -10,7 +10,7 @@ services:
       - WEBUI_PORT=8080
     volumes:
       - /hdd/media/downloads:/downloads
-      - /ssd/ephemeral/torrent/config/qbittorrent:/config 
+      - /ephemeral/config/qbittorrent:/config 
 
   radarr:
     image: ghcr.io/linuxserver/radarr
@@ -20,7 +20,7 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /ssd/ephemeral/torrent/config/radarr:/config
+      - /ephemeral/config/radarr:/config
       - /hdd/media/movies:/movies
       - /hdd/media/downloads:/downloads 
 
@@ -32,7 +32,7 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /ssd/ephemeral/torrent/config/sonarr:/config
+      - /ephemeral/config/sonarr:/config
       - /hdd/media/tv:/tv
       - /hdd/media/downloads:/downloads 
 
@@ -44,7 +44,7 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /ssd/ephemeral/torrent/config/lidarr:/config
+      - /ephemeral/config/lidarr:/config
       - /hdd/music/data:/music
       - /hdd/media/downloads:/downloads
 
@@ -56,7 +56,7 @@ services:
       - PGID=1000
       - TZ=Europe/Oslo
     volumes:
-      - /ssd/ephemeral/torrent/config/jackett:/config
+      - /ephemeral/config/jackett:/config
       - /hdd/media/downloads:/downloads 
 
   jellyseerr:
@@ -67,7 +67,7 @@ services:
       - TZ=Europe/Osloproviders
       - PORT=5055
     volumes:
-      - /ssd/ephemeral/torrent/config/jellyseerr:/app/config
+      - /ephemeral/config/jellyseerr:/app/config
 
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr

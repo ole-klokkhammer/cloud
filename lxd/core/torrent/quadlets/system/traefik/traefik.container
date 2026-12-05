@@ -1,7 +1,7 @@
 [Unit]
 Description=Traefik Edge Router
 After=network-online.target
-RequiresMountsFor=/ssd/ephemeral/traefik/dynamic
+RequiresMountsFor=/appdata/traefik/dynamic
 
 [Container]
 ContainerName=traefik
@@ -26,7 +26,7 @@ Exec=--api.insecure=true \
     --log.level=INFO
 
 # manual route files; drop a .yaml/.json in and it hot-reloads (inotify)
-Volume=/ssd/ephemeral/torrent/traefik/dynamic:/etc/traefik/dynamic:ro
+Volume=/appdata/traefik/dynamic:/etc/traefik/dynamic:ro
 
 [Service]
 Restart=on-failure

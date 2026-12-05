@@ -1,0 +1,35 @@
+# otel-agent quadlet — drop into ~/.config/containers/systemd/ of every LXC that
+# already runs quadlets (core:cloud etc). One per LXC; ships that LXC's journal +
+# host metrics to the hub0 sink. For LXCs/hosts without podman: installer-script
+# fallback, see README (producers).
+#
+# NOTE: the contrib image's default config path is /etc/otelcol-contrib/config.yaml
+# and it must be launched with --config pointing there; the entrypoint is overridden.
+[Container]
+ContainerName=otel-agent
+# pin the tag; bump deliberately
+Image=otel/opentelemetry-collector-contrib:latest
+Entrypoint=/otelcol-contrib
+Command=--config=/etc/otelcol/config.yaml
+
+Environment=HOSTNAME=%H
+
+Volume=/etc/otel-agent/otelcol.yaml:/etc/otelcol/config.yaml:ro
+# the LXC's own journal (persistent journal matters — see README gotcha 1)
+Volume=/var/log/journal:/var/log/journal:ro
+Volume=/run/log/journal:/run/log/journal:ro
+# persistent send queue: hub0 down loses nothing
+Volume=otel-agent-queue:/var/lib/otelcol/queue
+
+# journald dirs are owned root:systemd-journal; SELinux/AppArmor label rewrites
+# get in the way of the :ro mounts in an unprivileged-quadlet context
+PodmanArgs=--security-opt label=disable
+
+Memory=150M
+CPUQuota=5%
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target

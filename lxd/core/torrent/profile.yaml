@@ -31,7 +31,12 @@ devices:
     source: /dev/net/tun
     type: unix-char
   appdata:
-    path: /ssd/ephemeral/torrent
+    path: /appdata
+    shift: "true"
+    source: /ssd/appdata/torrent
+    type: disk
+  ephemeral:
+    path: /ephemeral
     shift: "true"
     source: /ssd/ephemeral/torrent
     type: disk

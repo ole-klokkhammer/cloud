@@ -14,6 +14,8 @@ GC_TIMER         := podman-gc.timer
 
 .PHONY: setup deploy deploy-registry deploy-gc gc-now status logs undeploy
 
+oneshot: setup deploy
+
 deploy: deploy-registry deploy-gc
 
 # bootstrap: podman + quadlet generator + auto-update timer + storage/registry checks.

@@ -4,8 +4,11 @@ SERVICE_UNIT := killswitch.service
 
 SCRIPT_DIR := usr/local/sbin
 SCRIPT := killswitch.sh
+IFACE := wg0
+# pingable neighbour on the LAN proving the box is blocked, not broken
+LAN_TEST ?= 192.168.10.1
 
-.PHONY: deploy block unblock status remove
+.PHONY: deploy block unblock status leaktest remove
 
 # Arm the killswitch as early as possible. Independent of wireguard on
 # purpose: the rules must be up even when the tunnel is not, so nothing
@@ -40,6 +43,16 @@ block:
 # Show the always-on chain.
 status:
 	lxc exec $(LXC) -- /$(SCRIPT_DIR)/$(SCRIPT) status
+
+# Behaviour proof, not config proof: runs the leak matrix (control -> armed
+# refusals -> LAN still alive -> tunnel restore). DESTRUCTIVE by design:
+# briefly disarms and drops the tunnel, so the real IP is visible for a few
+# seconds and torrents blink. Run deliberately, then re-check 'make status'.
+leaktest:
+	# tools must exist IN THE LXC; install only when missing, and let a failed
+	# install print its own error rather than surfacing as a mysterious FAIL
+	lxc exec $(LXC) -- sh -c 'command -v dig >/dev/null && command -v curl >/dev/null && command -v ping >/dev/null || { apt-get update -qq && apt-get install -y -qq dnsutils iputils-ping curl; }'
+	KILLSWITCH_LXC=$(LXC) ./leaktest.sh $(LAN_TEST)
 
 # escape hatch: disarm (removes the TORRENT_KS chain and its OUTPUT jump)
 # and sweep any legacy rules, including the pre-service pair that

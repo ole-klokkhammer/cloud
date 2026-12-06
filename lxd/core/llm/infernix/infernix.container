@@ -26,7 +26,7 @@ Exec=sh -c 'numactl --interleave=all infernix-serve \
     --spec dflash2 \
     --draft-tokens auto \
     --lm-head-draft \
-    --max-concurrency 4 \
+    --max-concurrency 8 \
     --vision \
     --vision-max-merged 32768 \
     --vision-offload on \

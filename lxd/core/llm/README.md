@@ -34,3 +34,11 @@ The orchestrator that connects the LLM to the actual system tools.
 
 - **Engine:** Hermes-Agent
 - **Role:** Manages tool-calling, executes scripts, and maintains state across the other AI appliances.
+
+
+## howto uv env hf download
+uv venv --python 3.12 --seed --managed-python
+source .venv/bin/activate
+
+hf download bottlecapai/ThinkingCap-Qwen3.8-Flash-Next-NVFP4 \
+  --local-dir /models/qwen3.8

@@ -2,7 +2,7 @@ LXC := core:llm
 QUADLET_NAME := sglang
 QUADLET_DIR := etc/containers/systemd
 
-.PHONY: deploy restart status logs
+.PHONY: deploy restart status logs stop 
 
 deploy:
 	lxc file push $(QUADLET_NAME).container $(LXC)/$(QUADLET_DIR)/$(QUADLET_NAME).container
@@ -11,6 +11,9 @@ deploy:
 
 status:
 	lxc exec $(LXC) -- systemctl status $(QUADLET_NAME)
+
+stop:
+	lxc exec $(LXC) -- systemctl stop $(QUADLET_NAME)
 
 restart:
 	lxc exec $(LXC) -- systemctl restart $(QUADLET_NAME)

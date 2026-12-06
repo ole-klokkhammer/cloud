@@ -15,22 +15,18 @@ Volume=/usr/bin/numactl:/usr/bin/numactl:ro
 Environment=INFERNIX_CUDA_SYNC=blocking
 
 Image=registry.linole.org/infernix:latest
-ImagePullPolicy=missing
 Exec=sh -c 'numactl --interleave=all infernix-serve \
-    /models/qwen3.8/wallawalla47_Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix/Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix-00001-of-00003.infernix \
-    --ngram-volume /models/qwen3.8/wallawalla47_Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix/Qwen3.8-Flash-Next-NVIDIA-NVFP4-Infernix.ngram \
-    --chat-template /models/qwen3.8/wallawalla47_Qwen3.8-Flash-Next-NVIDIA-FP4-Local-Infernix/chat_template.jinja \
-    --prefix-cache-file /cache/qwen3.8-flash-next.cache \
-    --expert-state /cache/qwen3.8-flash-next.expert-state \
-    --tolerant-tool-calls \
-    --host-context-mib 16384 \
-    --max-context 262144 \
-    --kv-dtype fp8 \
-    --draft-model /models/qwen3.8/wallawalla47_Qwen3.8-Flash-Next-DFlash2-Infernix/Qwen3.8-Flash-Next-DFlash2-Infernix.infernix \
+    /models/qwen4/wallawalla47_Qwen4-35B-A3B-NVFP4-Dense8-Infernix/Qwen4-35B-A3B-NVFP4-Dense8-Infernix.infernix \
+    --ngram-volume /models/qwen4/wallawalla47_Qwen4-35B-A3B-NVFP4-Dense8-Infernix/Qwen4-35B-A3B-NVFP4-Infernix.ngram \
+    --prefix-cache-file /cache/qwen4-35b-a3b.cache \
+    --expert-state /cache/qwen4-35b-a3b.expert-state \
+    --host-context-mib 32768 \
+    --max-context auto \
+    --kv-dtype nvfp4 \
     --spec dflash2 \
     --draft-tokens auto \
     --lm-head-draft \
-    --max-concurrency 2 \
+    --max-concurrency 4 \
     --vision \
     --vision-max-merged 32768 \
     --vision-offload on \

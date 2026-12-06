@@ -1,0 +1,65 @@
+# Qwen4-35B-A3B, paged-experts variant: all routed experts live in PINNED host
+# RAM (~16.5 GiB, trivial in 256 GB), only K slots/MoE layer stay on the GPU.
+# The freed ~16 GiB of VRAM becomes KV -> the whole 1M-token window fits
+# (~10 KB/token with fp8 KV over the 10 QSA layers; GDN state is constant
+# ~35 MB/request). Decode is PCIe-bound: expect ~30-60 tok/s on PCIe4 x16,
+# prefill unaffected. Paged experts REJECTS speculative decoding at startup -
+# do not add the DSPARK/NEXTN block from sglang.container.
+#
+# NUMA: on a multi-node box (8-ch DDR4 = EPYC/dual-X99) bind CPU+memory to the
+# GPU's node; --interleave=all (your resident-experts Quadlet) adds a UPI/ QPI
+# hop to every expert page copy. Find the node with:
+#   cat /sys/class/nvidia/gpu*/numa_node   (or nvidia-smi topo -m)
+# and set NUMA_NODE accordingly.
+
+[Unit]
+Description=SGLang Qwen4-35B-A3B paged experts (long-context)
+After=network-online.target
+
+[Container]
+Network=host
+ContainerName=sglang-qwen4-paged
+AddDevice=nvidia.com/gpu=all
+ShmSize=16g
+# the pinned expert store is cudaHostRegister'd: podman's default memlock
+# cap makes the load fail (or silently shrink) without this
+LimitMEMLOCK=infinity
+
+Volume=/root/.cache/huggingface:/root/.cache/huggingface
+Volume=/models:/models
+
+Image=docker.io/lmsysorg/sglang:latest
+Exec=sh -c 'numactl --interleave=all sglang serve \
+    --model-path /models/qwen4/Qwen4-35B-A3B-NVFP4 \
+    --trust-remote-code \
+    --enable-paged-experts \
+    --paged-experts-num-resident auto \
+    --moe-runner-backend marlin \
+    --disable-shared-experts-fusion \
+    --ple-offload-embedding \
+    --linear-attn-prefill-backend flashinfer \
+    --linear-attn-decode-backend flashinfer \
+    --mamba-ssm-dtype bfloat16 \
+    --qsa-indexer-dtype fp8_e4m3 \
+    --kv-cache-dtype fp8_e4m3 \
+    --context-length 1048576 \
+    --chunked-prefill-size 8192 \
+    --max-running-requests 4 \
+    --cuda-graph-max-bs-decode 4 \
+    --mem-fraction-static 0.90 \
+    --reasoning-parser qwen4 \
+    --host 0.0.0.0 \
+    --port 8001 \
+    2>&1'
+
+[Service]
+Restart=always
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+
+# 40 layers x 256 experts x ~1.6 MiB, pinned + 19 GiB FP8 PLE + activations:
+# no container MemoryLimit below ~48G, and leave the host headroom for it too.
+
+[Install]
+WantedBy=multi-user.target

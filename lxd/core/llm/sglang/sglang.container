@@ -1,34 +1,5 @@
-# ThinkingCap-Qwen3.8-Flash-Next-NVFP4 (bottlecapai), paged-experts variant
-# for the RTX 5090 + EPYC 7313P + 256 GB DDR4 box.
-#
-# Why paged experts here: this checkpoint is 180B params / ~132 GB on disk.
-# The 51 GB FP8 n-gram table is host-resident (--ple-offload-embedding) and
-# the ~60-70 GiB of NVFP4 routed experts are the paged store in PINNED host
-# RAM. Nothing else fits 32 GiB VRAM - do NOT try to run this resident.
-# GPU keeps: attention + GDN state, shared expert + router (bf16), indexer,
-# the K-slot expert pool, CUDA graphs, and the KV pool.
-#
-# Paged experts REJECTS speculative decoding at startup. The MTP head that
-# vLLM uses (2.76 tokens/step) is unused here - that acceptance-rate speedup
-# is the price of single-GPU serving for this model. All PCIe 4.0 x16
-# (~25 GB/s effective) traffic is expert page faults; decode lands roughly
-# 15-50 tok/s single-stream depending on resident-pool hit rate. Prefill is
-# GPU-bound and unaffected. Check LnkSta says 16GT/s x16 before believing
-# anything slower.
-#
-# Host RAM budget: ~51 GiB table (pinned) + ~65 GiB expert store (pinned)
-# + activations + OS  -> ~130 GiB, fine in 256 GB. Do not set a container
-# MemoryLimit under 160g.
-#
-# NUMA: 7313P is single-socket, one node, all local - binding still helps
-# keep the pinned store node-local. If the GPU is ever moved behind a second
-# node, fix NUMA_NODE (nvidia-smi topo -m).
-#
-# PCIe caveat: the 5090 is physically x8 electrically - confirm the slot
-# negotiated x8 @ 16GT/s (Gen4) and not x8 @ 8GT/s (Gen3).
-
 [Unit]
-Description=SGLang ThinkingCap Flash-Next NVFP4 paged experts
+Description=SGLang Qwen4-35B-A3B-NVFP4 resident experts (A/B vs infernix)
 After=network-online.target
 
 [Container]
@@ -38,37 +9,55 @@ AddDevice=nvidia.com/gpu=all
 ShmSize=32g
 
 Volume=/root/.cache/huggingface:/root/.cache/huggingface
+Volume=/root/.cache/sglang:/root/.cache/sglang
 Volume=/models:/models
 
-Image=docker.io/lmsysorg/sglang:v1.0.0
+Environment=PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+Image=docker.io/lmsysorg/sglang:qwen4
 Exec=sh -c 'numactl --interleave=all sglang serve \
-    --tp-size 1 \
+    --tp 1 \
     --trust-remote-code \
-    --model-path /models/qwen3.8/ThinkingCap-Qwen3.8-Flash-Next-NVFP4 \
-    --enable-paged-experts \
-    --paged-experts-num-resident auto \
-    --moe-runner-backend marlin \
-    --disable-shared-experts-fusion \
-    --ple-offload-embedding \
+    --model-path /models/qwen4/RadixArk_Qwen4-35B-A3B-NVFP4 \
+    --speculative-draft-model-path /models/qwen4/RadixArk_Qwen4-35B-A3B-Dflash2 \
+    --qsa-indexer-dtype fp8_e4m3 \
+    --kv-cache-dtype fp4_e4m3_block16 \
     --linear-attn-prefill-backend flashinfer \
     --linear-attn-decode-backend flashinfer \
-    --mamba-ssm-dtype bfloat16 \
-    --kv-cache-dtype fp8_e4m3 \
-    --context-length 262144 \
-    --chunked-prefill-size 8192 \
-    --max-running-requests 8 \
-    --cuda-graph-max-bs-decode 8 \
+    --ple-offload-embedding \
     --mem-fraction-static 0.90 \
-    --reasoning-parser qwen3 \
-    --tool-call-parser qwen3_coder \
+    --chunked-prefill-size 2048 \
+    --max-running-requests 2 \
+    --chunked-prefill-size 2048 \
+    --cuda-graph-backend-prefill disabled \
+    --speculative-algorithm DFLASH \
+    --speculative-dflash-block-size 8 \
+    --speculative-draft-kv-cache-dtype bf16 \
+    --speculative-use-block-verification \
+    --mamba-backend flashinfer \
+    --max-mamba-cache-size 12 \
+    --mamba-radix-cache-strategy extra_buffer_lazy \
+    --mamba-ssm-dtype bfloat16 \
+    --mm-feature-transport cpu \
+    --enable-hierarchical-cache \
+    --hicache-ratio 2 \
+    --hicache-size 0 \
+    --hicache-write-policy write_through \
+    --reasoning-parser auto \
+    --tool-call-parser auto \
     --enable-metrics \
+    --served-model-name llm \
     --host 0.0.0.0 \
     --port 8000 \
     2>&1'
 
 [Service]
 Restart=always
+TimeoutStartSec=900
 TimeoutStopSec=120
+# the PLE table is pinned via cudaHostRegister; via the systemd unit the
+# conmon process inherits an unlimited hard limit so crun can raise the
+# container's memlock (a bare shell on this box is capped at 8 MiB)
+LimitMEMLOCK=infinity
 StandardOutput=journal
 StandardError=journal
 

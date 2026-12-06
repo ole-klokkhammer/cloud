@@ -39,6 +39,7 @@ Exec=sh -c 'numactl --interleave=all infernix-serve \
 [Service]
 Restart=always
 TimeoutStopSec=600
+LimitMEMLOCK=infinity
 StandardOutput=journal
 StandardError=journal
 

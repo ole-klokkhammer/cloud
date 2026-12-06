@@ -1,0 +1,110 @@
+# Qwen4-35B-A3B-NVFP4 (RadixArk), RESIDENT-experts variant for the RTX 5090.
+# Based on the verified launch command in tmp/qwen4-decision/sglang-vs-infernix.md
+# (SGLang cookbook 5090 cells + branch source checks). Key facts:
+#
+# IMAGE: lmsysorg/sglang:qwen4 - NOT :latest. :latest == v1.0.0, which has no
+# qwen4_moe/Qwen4Moe arch alias and cannot load this model at all. The alias
+# lives on the unmerged sgl-project/qwen4 branch (PR #55182); the qwen4 tag
+# is that branch's day-0 image. --reasoning-parser qwen4, --tool-call-parser
+# qwen4 and --qsa-indexer-dtype fp8_e4m3 (SM120) are also branch-only.
+#
+# PLACEMENT: resident experts (all ~24.6 GiB of GPU weights on the card),
+# NOT --enable-paged-experts. Paged would free VRAM for a bigger KV pool but
+# rejects spec decode in released SGLang and makes decode PCIe-bound
+# (~30-60 tok/s). Resident keeps GPU-speed decode; the cost is a smaller KV
+# pool.
+#
+# KV POOL: --max-total-tokens 131072 with fp8_e4m3 KV (~10 KiB/token = 1.25
+# GiB) - the largest pool inside the VRAM envelope SGLang has measured on a
+# 5090 (verified cells peak 27.9-29.6 GiB at 32,768 tokens). 32,768 cannot
+# admit an 80k prompt (hard abort at admission). 131,072 = one 80k lane plus
+# decode headroom, or two ~65k lanes. 262,144 (2.5 GiB) is +2.19 GiB over the
+# verified config and expected to OOM during CUDA-graph capture - unverified
+# either way; this is the first thing to test.
+#
+# The checkpoint declares kv_cache_quant_algo: null, so --kv-cache-dtype auto
+# would resolve to bf16 (2x the bytes); fp8_e4m3 is pinned explicitly.
+# --ple-offload-embedding puts the 20.5 GiB FP8 PLE table in PINNED host RAM
+# (hence LimitMEMLOCK below; ~25 GiB host RAM required).
+#
+# NO speculative decoding on the first run: the verified MTP cell that makes
+# spec decode work on a 5090 also disables the radix cache, which would
+# destroy prefix-hit economics. Get the baseline stable, then test MTP as a
+# separate arm.
+#
+# PORT 8001 + GPU EXCLUSIVITY: infernix owns port 8000 AND ~30 GiB of the
+# 32 GiB VRAM (1.8 GiB free while it runs). SGLang needs ~28 GiB, so the two
+# CANNOT run side by side on this card. The A/B is a sequential swap:
+#   1. systemctl stop infernix        (frees the GPU)
+#   2. make deploy                    (starts sglang on 8001)
+#   3. benchmark vs the recorded infernix numbers (520 tok/s 1-lane @80k,
+#      ~1200 aggregate @4 lanes)
+#   4. keep sglang (promote to 8000) or roll back (systemctl start infernix)
+# sglang exposes /metrics via --enable-metrics for the comparison.
+#
+# --served-model-name llm: makes sglang answer to the same model id the
+# client configs (models.json, agent sessions) already use for infernix, so
+# promoting it to port 8000 is a drop-in replacement with no client changes.
+#
+# NUMA: 7313P is single-socket; --interleave=all keeps the pinned store
+# node-local. Do not set a container MemoryLimit under ~48G.
+
+[Unit]
+Description=SGLang Qwen4-35B-A3B-NVFP4 resident experts (A/B vs infernix)
+After=network-online.target
+
+[Container]
+Network=host
+ContainerName=sglang
+AddDevice=nvidia.com/gpu=all
+ShmSize=32g
+
+Volume=/root/.cache/huggingface:/root/.cache/huggingface
+Volume=/models:/models
+
+Image=docker.io/lmsysorg/sglang:qwen4
+Exec=sh -c 'numactl --interleave=all sglang serve \
+    --tp-size 1 \
+    --trust-remote-code \
+    --model-path /models/qwen4/RadixArk_Qwen4-35B-A3B-NVFP4 \
+    --speculative-algorithm DFLASH \
+    --speculative-draft-model-path /models/qwen4/RadixArk_Qwen4-35B-A3B-Dflash2 \
+    --speculative-dflash-block-size 8 \
+    --speculative-draft-kv-cache-dtype bf16 \
+    --speculative-use-block-verification \
+    --linear-attn-prefill-backend flashinfer \
+    --linear-attn-decode-backend flashinfer \
+    --mem-fraction-static 0.90 \
+    --qsa-indexer-dtype fp8_e4m3 \
+    --kv-cache-dtype nvfp4 \
+    --max-running-requests 2 \
+    --mamba-ssm-dtype bfloat16 \
+    --ple-offload-embedding \
+    --chunked-prefill-size 2048 \
+    --cuda-graph-backend-prefill disabled \
+    --enable-hierarchical-cache \
+    --hicache-ratio 2 \
+    --hicache-size 0 \
+    --hicache-write-policy write_through \
+    --reasoning-parser auto \
+    --tool-call-parser auto \
+    --enable-metrics \
+    --served-model-name llm \
+    --host 0.0.0.0 \
+    --port 8001 \
+    --sleep-on-idle \
+    2>&1'
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+TimeoutStopSec=120
+# the PLE table is pinned via cudaHostRegister; via the systemd unit the
+# conmon process inherits an unlimited hard limit so crun can raise the
+# container's memlock (a bare shell on this box is capped at 8 MiB)
+LimitMEMLOCK=infinity
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

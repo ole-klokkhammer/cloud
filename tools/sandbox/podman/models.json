@@ -12,16 +12,17 @@
       "models": [
         {
           "id": "llm",
-          "name": "Qwen3.8-Flash-Next",
+          "name": "linole",
           "thinkingLevelMap": {
             "low": "low",
             "medium": "medium",
+            "high": "high",
             "xhigh": "xhigh"
           },
           "reasoning": true,
           "input": ["text", "image"],
-          "contextWindow": 230000,
-          "maxTokens": 32000,
+          "contextWindow": 262144,
+          "maxTokens": 65536,
           "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 }
         }
       ]

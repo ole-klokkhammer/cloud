@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "/models/qwen4/Qwen4-35B-A3B-NVFP4-RadixArk.basalt",
+      "alias": "llm",
+      "gpu": "0",
+      "max-context": 1048576,
+      "kv": "nvfp4",
+      "max-running": 8,
+      "drafter": "dflash2",
+      "vision": "dynamic"
+    }
+  ],
+  "engine": {
+    "resident-experts": true,
+    "ple-io": "ram",
+    "checkpoint-pool-mib": 8192,
+    "conversation-cache-disk-mib": 16384,
+    "conversation-cache-disk-queue-mib": 8192,
+    "conversation-cache-dir": "/cache/basalt",
+    "mtp-window": 0
+  },
+  "server": {
+    "port": 8000,
+    "allowed-host": "llm.linole.org"
+  }
+}

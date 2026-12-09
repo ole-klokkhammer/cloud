@@ -1,0 +1,28 @@
+[Unit]
+Description=Basalt Qwen4-35B-A3B-NVFP4-RadixArk (A/B vs infernix)
+After=network-online.target
+
+[Container]
+Network=host
+ContainerName=basalt
+AddDevice=nvidia.com/gpu=all
+ShmSize=32g
+
+Volume=/models:/models:ro
+Volume=/cache:/cache:rw
+Volume=/etc/containers/systemd/basalt_config.json:/data/basalt_config.json:ro
+
+Image=registry.linole.org/basalt:latest
+
+[Service]
+Restart=always
+TimeoutStartSec=900
+TimeoutStopSec=600
+# basalt checkpoints use page-locked RAM (checkpoint-pool-mib); under systemd the
+# conmon process inherits an unlimited hard limit so crun can raise the memlock
+LimitMEMLOCK=infinity
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

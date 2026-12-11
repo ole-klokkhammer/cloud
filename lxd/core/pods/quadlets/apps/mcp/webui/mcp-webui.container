@@ -1,0 +1,19 @@
+[Unit]
+Description=ContextForge Web UI (new experience)
+After=network-online.target mcp-webui-redis.service
+Wants=mcp-webui-redis.service
+
+[Container]
+ContainerName=mcp-webui
+Network=apps.network
+Image=ghcr.io/contextforge-org/contextforge-web-ui:0.4.0
+PublishPort=3001:3001
+EnvironmentFile=/ssd/appdata/env/mcp/mcp-webui.env
+Pull=newer
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=lxc MCP server (LXD operations over MCP)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+ContainerName=lxc-mcp
+Network=apps.network
+Image=localhost/lxc-mcp:latest
+Pull=never
+EnvironmentFile=/ssd/appdata/env/mcp/lxc-mcp.env
+Volume=/ssd/appdata/env/mcp/lxd-config:/root/.config/lxc:ro
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

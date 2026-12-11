@@ -1,0 +1,13 @@
+# ContextForge Web UI (new experience). Container mcp-webui on apps.network,
+# quadlet in ../apps/mcp/webui/. Needs DNS: mcp-ui.pods.core.homelan -> pods.
+http:
+  routers:
+    mcp-webui:
+      rule: "Host(`mcp-ui.pods.core.homelan`)"
+      entrypoints: [ web ]        # :80 — websecure:443 once you get TLS
+      service: mcp-webui
+  services:
+    mcp-webui:
+      loadBalancer:
+        servers:
+          - url: "http://mcp-webui:3001"

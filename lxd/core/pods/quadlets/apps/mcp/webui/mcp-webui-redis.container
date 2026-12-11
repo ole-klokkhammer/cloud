@@ -1,0 +1,18 @@
+[Unit]
+Description=MCP Web UI session store (Redis)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+ContainerName=mcp-webui-redis
+Network=apps.network
+Image=docker.io/library/redis:7-alpine
+Tmpfs=/data
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

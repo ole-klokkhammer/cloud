@@ -19,7 +19,7 @@ Tmpfs=/run:size=10m,mode=0755
 Image=ghcr.io/ibm/mcp-context-forge:latest
 Pull=newer
 
-EnvironmentFile=/ssd/appdata/env/mcp.env
+EnvironmentFile=/ssd/appdata/env/mcp/mcp.env
 Environment=HOST=0.0.0.0
 Environment=TZ=Europe/Oslo
 

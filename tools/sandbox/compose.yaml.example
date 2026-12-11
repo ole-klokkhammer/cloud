@@ -1,0 +1,78 @@
+# Template for .sandbox/compose.yaml — seeded by 'sandbox.sh init'.
+#
+# This file is the appliance's service registry:
+#
+#   * the shared egress proxy (below) — managed by 'sandbox.sh proxy …'
+#   * every sandbox you create — 'sandbox.sh new' inserts a service block at
+#     the marker below; 'sandbox.sh remove' strips it again. Do not hand-edit
+#     inside the BEGIN/END blocks: re-run 'new' to regenerate them.
+#
+# sandbox.sh drives 'podman compose' for you; the raw form is:
+#   podman compose -f .sandbox/compose.yaml up -d <service>
+
+name: sandbox
+
+# Shared hardening anchor — mirrors PODMAN_HARDENING_FLAGS in sandbox.sh.
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - FSETID
+    - KILL
+    - SETGID
+    - SETUID
+    - SETPCAP
+    - SYS_CHROOT
+  pids_limit: 4096
+  tmpfs:
+    - /var/tmp:rw,nosuid,nodev,size=8g
+
+networks:
+  sandbox-net:
+    # Real network name is pinned here so sandbox.sh (PROXY_NET) does not
+    # depend on compose's project-prefix rule. The subnet must match
+    # PROXY_SUBNET in sandbox.sh and the src acl in .sandbox/squid.conf.
+    # 'proxy start' creates this network first; compose reuses an existing one.
+    name: sandbox-internal
+    driver: bridge
+    internal: true           # NO NAT/gateway: squid is the only way out, so the
+                             # proxy env vars are enforced, not just preferred.
+                             # Sandboxes resolve only the 'proxy' alias (via
+                             # aardvark-dns); squid, also on the NAT'd default
+                             # network, does the real name resolution — so this
+                             # network needs no upstream DNS of its own.
+    ipam:
+      config:
+        - subnet: 10.89.100.0/24
+  internet:
+    # The default podman network (NAT, outbound to the internet). Only the
+    # proxy attaches: it bridges sandbox-net (inbound) to here (outbound).
+    # Named explicitly so compose does not create a prefixed clone.
+    name: podman
+
+services:
+  proxy:
+    <<: *hardening
+    build:
+      context: ../squid      # paths are relative to this file (.sandbox/)
+    image: localhost/sandbox-proxy:latest
+    container_name: proxy
+    hostname: proxy
+    restart: unless-stopped
+    networks: [sandbox-net, internet]
+    volumes:
+      # Live bind: edit .sandbox/squid.conf, then 'sandbox.sh proxy restart'.
+      - ./squid.conf:/etc/squid/squid.conf:ro
+
+  # <<< SANDBOX_SERVICES <<<
+
+# Flow mapping so compose validates an empty registry ('volumes must be a
+# mapping' otherwise); 'new' converts it to a block mapping on first insert.
+volumes: {}
+  # Compose namespaces each as sandbox_workload-<name> (project + key).
+  # <<< SANDBOX_VOLUMES <<<

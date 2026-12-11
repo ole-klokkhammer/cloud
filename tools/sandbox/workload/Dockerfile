@@ -43,15 +43,6 @@ RUN apt-get update \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/*
 
-# LXD client, static and version-pinned, so a sandbox can drive the homelab LXD
-# servers over the network. The client certificate is NOT here: it lives in the
-# sandbox's own volume (sandbox.sh --fleet prints the trust flow).
-ARG LXD_VERSION=6.10.2
-RUN curl -fsSL -o /usr/local/bin/lxc \
-      "https://github.com/canonical/lxd/releases/download/lxd-${LXD_VERSION}/bin.linux.lxc.x86_64" \
- && chmod 0755 /usr/local/bin/lxc \
- && lxc --version
-
 # --- pre-set-up coding agents -------------------------------------------------
 # All three are pinned by version and each lands in /opt/agents/<name> with a
 # wrapper in /usr/local/bin. Skip one with INSTALL_<name>=0, move one to another

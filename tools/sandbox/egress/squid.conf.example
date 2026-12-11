@@ -1,0 +1,50 @@
+# Shared egress proxy for the sandbox appliance (see ../sandbox.sh).
+# Sandboxes point http_proxy/https_proxy here; everything else is denied.
+
+http_port 3128
+
+# --- who may use the proxy ----------------------------------------------------
+# Only containers on the proxy network. The subnet is pinned by
+# 'sandbox.sh proxy start' (podman network create --subnet), so keep it in sync
+# with PROXY_SUBNET in sandbox.sh.
+acl sandboxes src 10.89.100.0/24
+
+# --- name resolution -----------------------------------------------------------
+# Resolve targets via real DNS servers instead of the container DNS forwarder
+# (aardvark-dns), whose forwarding is unreliable for containers on internal
+# networks. The proxy is attached to the NAT'd default network as well, so it
+# can reach these directly. Adjust to your LAN DNS (or use public resolvers).
+dns_nameservers 192.168.10.1 1.1.1.1
+
+# --- what the proxy will forward ------------------------------------------------
+acl SSL_ports port 443
+acl Safe_ports port 80 443 21 70 210 1025-65535
+acl CONNECT method CONNECT
+
+# The proxy must never be a bridge into its own loopback.
+acl proxyself dst 127.0.0.0/8 ::1
+
+# Default-deny policy: block everything except explicitly allowed domains.
+# Add domains as needed for package managers, dev resources, and the LLM gateway.
+
+# Major dev/package domains (curated allowlist)
+acl allowed_domains dstdomain .github.com .githubusercontent.com .github.io
+acl allowed_domains dstdomain .npmjs.org .npmcdn.com .unpkg.com
+acl allowed_domains dstdomain .microsoft.com .dot.net .visualstudio.com
+acl allowed_domains dstdomain .nodejs.org
+acl allowed_domains dstdomain .debian.org .ubuntu.com
+acl allowed_domains dstdomain .python.org .pypi.org .files.pythonhosted.org
+acl allowed_domains dstdomain .nuget.org
+acl allowed_domains dstdomain .docker.io .docker.com
+acl allowed_domains dstdomain .linole.org  # LLM gateway (adjust if needed)
+
+# Block everything else (default-deny)
+http_access deny !Safe_ports
+http_access deny CONNECT !SSL_ports
+http_access deny proxyself
+http_access allow sandboxes allowed_domains
+http_access deny all
+
+# --- logging: stdout/stderr, so 'sandbox.sh proxy logs' shows it ---------------
+access_log stdio:/dev/stdout squid
+cache_log stdio:/dev/stderr

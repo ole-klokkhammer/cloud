@@ -13,10 +13,10 @@
       },
       "models": {
         "llm": {
-          "name": "Qwen3.8-Flash-Next (local)",
+          "name": "local",
           "limit": {
-            "context": 230000,
-            "output": 32000
+            "context": 512000,
+            "output": 64000
           }
         }
       }

@@ -24,6 +24,7 @@ Exec=--api.insecure=true \
     --entrypoints.websecure.address=:443 \
     --providers.file.directory=/etc/traefik/dynamic \
     --providers.file.watch=true \
+    --accesslog \
     --log.level=INFO
 
 # manual route files; drop a .yaml/.json in and it hot-reloads (inotify)

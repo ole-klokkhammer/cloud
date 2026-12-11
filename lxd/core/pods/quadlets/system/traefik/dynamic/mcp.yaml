@@ -1,0 +1,13 @@
+# MCP Context Forge (discovery hub). Container mcpgateway on apps.network,
+# quadlet in ../apps/mcp/mcpgateway/. Admin UI + API on :4444.
+http:
+  routers:
+    mcp:
+      rule: "Host(`mcp.pods.core.homelan`)"
+      entrypoints: [ web ]        # :80 — websecure:443 once you get TLS
+      service: mcp
+  services:
+    mcp:
+      loadBalancer:
+        servers:
+          - url: "http://mcpgateway:4444"

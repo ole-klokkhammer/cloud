@@ -17,7 +17,7 @@ acl sandboxes src 10.89.100.0/24
 dns_nameservers 192.168.10.1 1.1.1.1
 
 # --- what the proxy will forward ------------------------------------------------
-acl SSL_ports port 443
+acl SSL_ports port 443 8443
 acl Safe_ports port 80 443 21 70 210 1025-65535
 acl CONNECT method CONNECT
 
@@ -38,11 +38,18 @@ acl allowed_domains dstdomain .nuget.org
 acl allowed_domains dstdomain .docker.io .docker.com
 acl allowed_domains dstdomain .linole.org  # LLM gateway (adjust if needed)
 
+# --- LXD over the LAN (narrow exception to internet-only) ---------------------
+# Sandboxes may reach the LXD API on the homelab LAN, and nothing else there.
+# 8443 is the LXD API port; keep the host list in sync as the fleet grows.
+acl lxd_port  port 8443
+acl lxd_hosts dst 192.168.10.10            # core (core.homelan); add hub0 etc. as needed
+
 # Block everything else (default-deny)
 http_access deny !Safe_ports
 http_access deny CONNECT !SSL_ports
 http_access deny proxyself
 http_access allow sandboxes allowed_domains
+http_access allow sandboxes lxd_port lxd_hosts   # LXD API on the LAN
 http_access deny all
 
 # --- logging: stdout/stderr, so 'sandbox.sh proxy logs' shows it ---------------

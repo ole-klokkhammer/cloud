@@ -16,10 +16,10 @@
     "resident-experts": true,
     "ple-io": "ram",
     "checkpoint-pool-mib": 8192,
+    "conversation-cache-mib": 32768,
     "conversation-cache-disk-mib": 16384,
     "conversation-cache-disk-queue-mib": 8192,
-    "conversation-cache-dir": "/cache/basalt",
-    "mtp-window": 0
+    "conversation-cache-dir": "/cache/basalt"
   },
   "server": {
     "port": 8000,
